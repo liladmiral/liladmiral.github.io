@@ -1,0 +1,3136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cygwin Mastery Lab — Interactive Terminal Tutorial</title>
+<style>
+  :root {
+    --bg: #0b1017;
+    --surface: #121923;
+    --surface-2: #182230;
+    --surface-3: #1e2b3c;
+    --border: #243244;
+    --border-light: #31445c;
+    --text: #e2e8f0;
+    --muted: #8b9db5;
+    --dim: #5d708a;
+    --green: #4ade80;
+    --green-dim: rgba(74, 222, 128, 0.14);
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.14);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.14);
+    --coral: #f87171;
+    --coral-dim: rgba(248, 113, 113, 0.14);
+    --purple: #c084fc;
+    --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--dim); }
+
+  button {
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 11px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  button:hover { background: var(--surface-3); border-color: var(--border-light); }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: rgba(74, 222, 128, 0.15);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: var(--green);
+    font-weight: 600;
+  }
+  button.primary:hover { background: rgba(74, 222, 128, 0.25); }
+  button.cyan {
+    background: var(--cyan-dim);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--cyan);
+  }
+  button.amber {
+    background: var(--amber-dim);
+    border-color: rgba(251, 191, 36, 0.4);
+    color: var(--amber);
+  }
+  button.danger:hover { border-color: var(--coral); color: var(--coral); }
+  button.active {
+    background: var(--cyan-dim);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* App Shell */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Header */
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+  }
+  .brand-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #166534, #0f766e);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 12px rgba(74, 222, 128, 0.16);
+  }
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    max-width: 340px;
+    min-width: 160px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--cyan));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .progress-text {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mode-toggle {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+  }
+  .mode-toggle button {
+    border: none;
+    background: transparent;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .mode-toggle button.active {
+    background: var(--surface-2);
+    color: var(--green);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+
+  /* Main Workspace */
+  .workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Left Guide Panel */
+  .guide-panel {
+    width: 44%;
+    min-width: 340px;
+    max-width: 560px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .guide-panel.hidden { display: none; }
+
+  .module-bar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11, 16, 23, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .module-select-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  select.module-select {
+    flex: 1;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 9px;
+    font-size: 12.5px;
+    font-family: var(--sans);
+    outline: none;
+    cursor: pointer;
+  }
+  select.module-select:focus { border-color: var(--cyan); }
+  .step-dots {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .step-dot {
+    width: 24px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-family: var(--mono);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .step-dot:hover { border-color: var(--cyan); color: var(--text); }
+  .step-dot.done {
+    background: var(--green-dim);
+    border-color: rgba(74, 222, 128, 0.5);
+    color: var(--green);
+  }
+  .step-dot.current {
+    background: var(--cyan-dim);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-weight: 700;
+    box-shadow: 0 0 0 1px var(--cyan);
+  }
+
+  .guide-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .step-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cyan);
+  }
+  .step-kicker .badge-done {
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(74, 222, 128, 0.4);
+    border-radius: 99px;
+    padding: 1px 8px;
+    font-size: 10.5px;
+  }
+  .step-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+    line-height: 1.25;
+  }
+  .guide-desc {
+    color: #cbd5e1;
+    font-size: 13.5px;
+    line-height: 1.62;
+  }
+  .guide-desc code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--green);
+  }
+  .analogy-box {
+    background: rgba(251, 191, 36, 0.07);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    border-left: 3px solid var(--amber);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12.8px;
+    color: #fde68a;
+    line-height: 1.5;
+  }
+  .analogy-box strong { color: var(--amber); }
+
+  .try-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .try-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .try-cmds {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cmd-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--green);
+  }
+  .cmd-chip.completed {
+    border-color: rgba(74, 222, 128, 0.45);
+    background: rgba(74, 222, 128, 0.07);
+  }
+  .cmd-chip .cmd-text {
+    overflow-x: auto;
+    white-space: pre;
+    flex: 1;
+  }
+  .cmd-chip .cmd-check {
+    color: var(--green);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .cmd-chip-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .cmd-chip-actions button {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .try-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 11px;
+    background: rgba(18, 25, 35, 0.6);
+    border-top: 1px solid var(--border);
+  }
+
+  .feedback-banner {
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback-banner.show { display: block; }
+  .feedback-banner.success {
+    background: var(--green-dim);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    color: #bbf7d0;
+  }
+  .feedback-banner.hint {
+    background: var(--amber-dim);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #fef3c7;
+  }
+
+  /* Permission Decoder Widget */
+  .perm-widget {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .perm-widget-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cyan);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .perm-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .perm-btn {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 4px 8px;
+  }
+  .perm-btn.active {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .perm-breakdown {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .perm-slot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px;
+    text-align: center;
+  }
+  .perm-slot .chars {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 0.08em;
+  }
+  .perm-slot .role {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .perm-slot .meaning {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .perm-summary {
+    font-size: 12.2px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .perm-summary strong { color: var(--text); }
+
+  .guide-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Right Terminal Panel */
+  .term-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg);
+    position: relative;
+  }
+  .term-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: #0f1620;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .win-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .win-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border-light);
+  }
+  .win-dot.r { background: #ef4444; opacity: 0.85; }
+  .win-dot.y { background: #eab308; opacity: 0.85; }
+  .win-dot.g { background: #22c55e; opacity: 0.85; }
+
+  .term-viewport {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.52;
+    cursor: text;
+    position: relative;
+  }
+  .term-line {
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 1.35em;
+  }
+  .t-prompt-user { color: var(--green); font-weight: 600; }
+  .t-prompt-path { color: var(--cyan); font-weight: 600; }
+  .t-prompt-sym { color: #e2e8f0; }
+  .t-dir { color: var(--cyan); font-weight: 600; }
+  .t-exec { color: var(--green); font-weight: 600; }
+  .t-link { color: var(--purple); }
+  .t-err { color: var(--coral); }
+  .t-warn { color: var(--amber); }
+  .t-muted { color: var(--muted); }
+  .t-white { color: #f8fafc; }
+  .t-crlf { color: var(--coral); background: var(--coral-dim); border-radius: 2px; padding: 0 2px; }
+  .t-match { background: rgba(251, 191, 36, 0.32); color: #fef08a; border-radius: 2px; }
+
+  .term-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #0e141d;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .term-prompt-label {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #termInput {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-family: var(--mono);
+    font-size: 13px;
+    caret-color: var(--green);
+    min-width: 0;
+  }
+  .stdin-chip {
+    display: none;
+    background: var(--amber-dim);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: var(--amber);
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+  .stdin-chip.show { display: inline-flex; }
+
+  /* Reverse Search Overlay */
+  .rsearch-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: #142030;
+    border-top: 1px solid var(--cyan);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--cyan);
+    flex-shrink: 0;
+  }
+  .rsearch-bar.show { display: flex; }
+  .rsearch-bar input {
+    background: var(--bg);
+    border: 1px solid var(--border-light);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    outline: none;
+    width: 150px;
+  }
+
+  /* Shortcut Strip */
+  .shortcut-strip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .shortcut-strip button {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    color: var(--muted);
+    background: var(--bg);
+  }
+  .shortcut-strip button:hover { color: var(--green); border-color: var(--green); }
+
+  /* In-terminal Overlays (less pager, nano editor) */
+  .term-overlay {
+    display: none;
+    position: absolute;
+    inset: 33px 0 0 0;
+    background: #0a0f16;
+    z-index: 20;
+    flex-direction: column;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .term-overlay.show { display: flex; }
+  .overlay-header {
+    padding: 6px 12px;
+    background: #1c293a;
+    color: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .overlay-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+  .overlay-body textarea {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    resize: none;
+  }
+  .overlay-footer {
+    padding: 6px 12px;
+    background: #141e2b;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .overlay-footer input {
+    background: var(--bg);
+    border: 1px solid var(--border-light);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    outline: none;
+  }
+
+  /* Drawers (Files Tree & Cheat Sheet) */
+  .drawer {
+    display: none;
+    width: 340px;
+    max-width: 92vw;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    flex-direction: column;
+    min-height: 0;
+    flex-shrink: 0;
+  }
+  .drawer.show { display: flex; }
+  .drawer-header {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .drawer-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .drawer-tabs button {
+    font-size: 11px;
+    padding: 3px 8px;
+    font-family: var(--mono);
+  }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .fs-row {
+    display: grid;
+    grid-template-columns: 82px 18px 1fr;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 7px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .fs-row:hover { background: var(--surface-2); border-color: var(--border); }
+  .fs-perms { color: var(--muted); font-size: 10.5px; }
+  .fs-links { color: var(--dim); text-align: right; font-size: 10.5px; }
+  .fs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fs-preview {
+    margin-top: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .fs-preview-head {
+    font-size: 11px;
+    color: var(--cyan);
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Modal (Cheat Sheet, Windows Explorer, Graduation) */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.78);
+    backdrop-filter: blur(3px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 780px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  .modal-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+  }
+  .cheat-search {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    color: var(--text);
+    font-size: 13px;
+    margin-bottom: 10px;
+    outline: none;
+  }
+  .cheat-search:focus { border-color: var(--cyan); }
+  .cheat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .cheat-table th, .cheat-table td {
+    text-align: left;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cheat-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .cheat-table td code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    background: var(--bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface-3);
+    border: 1px solid var(--border-light);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Mobile Tabs */
+  .mobile-tabs {
+    display: none;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 4px 10px;
+    gap: 6px;
+  }
+  .mobile-tabs button { flex: 1; justify-content: center; }
+
+  @media (max-width: 900px) {
+    .mobile-tabs { display: flex; }
+    .guide-panel { width: 100%; max-width: none; min-width: 0; border-right: none; }
+    .term-panel { width: 100%; }
+    .workspace.mob-term .guide-panel { display: none; }
+    .workspace.mob-guide .term-panel { display: none; }
+    .drawer { position: absolute; right: 0; top: 0; bottom: 0; z-index: 50; box-shadow: -8px 0 30px rgba(0,0,0,0.5); }
+    .perm-breakdown { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">$_</div>
+      <span>Cygwin Mastery Lab</span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">Step 1 / 44 · 0%</span>
+    </div>
+
+    <div class="header-actions">
+      <div class="mode-toggle" role="group" aria-label="Mode">
+        <button id="modeGuided" class="active">Guided</button>
+        <button id="modeSandbox">Sandbox</button>
+      </div>
+      <button id="btnToggleFiles" title="Toggle Live Filesystem Explorer">Files Tree</button>
+      <button id="btnCheatSheet" title="Open Searchable Cheat Sheet">Cheat Sheet</button>
+      <button id="btnResetLab" class="danger" title="Reset simulated filesystem & progress">Reset Lab</button>
+    </div>
+  </header>
+
+  <!-- Mobile View Switcher -->
+  <div class="mobile-tabs">
+    <button id="mobGuideBtn" class="active">Guide</button>
+    <button id="mobTermBtn">Terminal</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace mob-guide" id="workspace">
+    <!-- Left Guide Panel -->
+    <aside class="guide-panel" id="guidePanel">
+      <div class="module-bar">
+        <div class="module-select-row">
+          <select class="module-select" id="moduleSelect"></select>
+        </div>
+        <div class="step-dots" id="stepDots"></div>
+      </div>
+
+      <div class="guide-body" id="guideBody">
+        <div class="step-kicker">
+          <span id="stepKickerText">Module 1 · Step 1</span>
+          <span class="badge-done" id="stepDoneBadge" style="display:none;">✓ Completed</span>
+        </div>
+        <h1 class="step-title" id="stepTitle">Loading...</h1>
+        <div class="guide-desc" id="stepDesc"></div>
+        <div class="analogy-box" id="stepAnalogy" style="display:none;"></div>
+
+        <!-- Optional Interactive Mini-Widget (Permission Decoder in Module 8) -->
+        <div id="stepWidget"></div>
+
+        <!-- Try This Command Box -->
+        <div class="try-box">
+          <div class="try-header">
+            <span>TRY THIS COMMAND</span>
+            <span id="subProgress" style="color:var(--green);font-family:var(--mono);"></span>
+          </div>
+          <div class="try-cmds" id="tryCmds"></div>
+          <div class="try-actions">
+            <button id="btnRunAll" class="primary">▶ Run Automatically</button>
+            <button id="btnFillPrompt" class="cyan">↳ Fill Prompt</button>
+            <button id="btnCopyCmd">Copy</button>
+            <button id="btnShowHint" class="amber">? Hint</button>
+          </div>
+        </div>
+
+        <div class="feedback-banner" id="feedbackBanner"></div>
+      </div>
+
+      <div class="guide-footer">
+        <button id="btnPrevStep">← Prev Step</button>
+        <span id="footerCount" style="font-size:12px;color:var(--muted);font-family:var(--mono);"></span>
+        <button id="btnNextStep" class="primary">Next Step →</button>
+      </div>
+    </aside>
+
+    <!-- Right Terminal Panel -->
+    <section class="term-panel">
+      <div class="term-titlebar">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <div class="win-dots"><span class="win-dot r"></span><span class="win-dot y"></span><span class="win-dot g"></span></div>
+          <span id="termTitleText">student@win-cygwin: ~</span>
+        </div>
+        <span style="font-size:11px;color:var(--dim);">MinTTY · Bash Simulator</span>
+      </div>
+
+      <div class="term-viewport" id="termViewport"></div>
+
+      <!-- Reverse Search Bar -->
+      <div class="rsearch-bar" id="rsearchBar">
+        <span>(reverse-i-search)</span>
+        <input type="text" id="rsearchInput" placeholder="type to search history..." />
+        <span id="rsearchMatch" style="color:var(--green);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        <button id="rsearchCancel" style="padding:2px 6px;font-size:11px;">Esc</button>
+      </div>
+
+      <!-- Input Row -->
+      <div class="term-input-row">
+        <span class="term-prompt-label" id="termPromptLabel">
+          <span class="t-prompt-user">student@win-cygwin</span> <span class="t-prompt-path">~</span> <span class="t-prompt-sym">$</span>
+        </span>
+        <input type="text" id="termInput" autocomplete="off" spellcheck="false" placeholder="Type a command and press Enter..." />
+        <button class="stdin-chip" id="stdinDoneBtn" title="Save multi-line input and exit (Ctrl+D)">Ctrl+D (Save &amp; Exit)</button>
+      </div>
+
+      <!-- Clickable Shortcut Strip -->
+      <div class="shortcut-strip">
+        <button data-key="tab" title="Autocomplete filename or command (double-Tab lists all)">Tab</button>
+        <button data-key="up" title="Previous command">↑</button>
+        <button data-key="down" title="Next command">↓</button>
+        <button data-key="ctrlr" title="Reverse search history">Ctrl+R</button>
+        <button data-key="ctrll" title="Clear screen">Ctrl+L</button>
+        <button data-key="ctrla" title="Jump to start of line">Ctrl+A</button>
+        <button data-key="ctrle" title="Jump to end of line">Ctrl+E</button>
+        <button data-key="ctrlc" title="Cancel current line / process">Ctrl+C</button>
+        <button data-key="ctrld" title="Send EOF (save cat > file)">Ctrl+D</button>
+      </div>
+
+      <!-- In-Terminal `less` Pager Overlay -->
+      <div class="term-overlay" id="lessOverlay">
+        <div class="overlay-header">
+          <span id="lessTitle">less</span>
+          <span style="color:var(--muted);">Arrows/Space: Scroll · /: Search · q: Quit</span>
+        </div>
+        <div class="overlay-body" id="lessBody"></div>
+        <div class="overlay-footer">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span>/</span>
+            <input type="text" id="lessSearchInput" placeholder="Search text..." />
+            <button id="lessSearchBtn" style="padding:2px 8px;">Find</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <span id="lessStatus"></span>
+            <button id="lessQuitBtn" class="amber" style="padding:2px 8px;">q (Quit)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-Terminal `nano` Editor Overlay -->
+      <div class="term-overlay" id="nanoOverlay">
+        <div class="overlay-header">
+          <span id="nanoTitle">GNU nano 7.2 — New Buffer</span>
+          <span style="color:var(--green);">Ctrl+O: Save · Ctrl+X: Exit</span>
+        </div>
+        <div class="overlay-body" style="padding:0;">
+          <textarea id="nanoTextarea" spellcheck="false"></textarea>
+        </div>
+        <div class="overlay-footer">
+          <span id="nanoStatus">Ready</span>
+          <div style="display:flex;gap:6px;">
+            <button id="nanoSaveBtn" class="primary" style="padding:2px 9px;">^O Save</button>
+            <button id="nanoExitBtn" class="amber" style="padding:2px 9px;">^X Exit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Right Drawer: Live Filesystem Explorer -->
+    <aside class="drawer" id="filesDrawer">
+      <div class="drawer-header">
+        <span>Live Filesystem Explorer</span>
+        <button id="btnCloseFiles" style="padding:2px 7px;">✕</button>
+      </div>
+      <div class="drawer-tabs">
+        <button data-jump="~">~</button>
+        <button data-jump="/etc">/etc</button>
+        <button data-jump="/tmp">/tmp</button>
+        <button data-jump="/home/student/perm_samples">perm_samples</button>
+        <button data-jump="/cygdrive/c/Users/Student/Desktop">Desktop</button>
+      </div>
+      <div style="padding:6px 12px;font-family:var(--mono);font-size:11px;color:var(--cyan);border-bottom:1px solid var(--border);" id="drawerPath">~</div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Cheat Sheet Modal -->
+<div class="modal-backdrop" id="cheatModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Cygwin &amp; Bash Cheat Sheet</span>
+      <button id="btnCloseCheat" style="padding:3px 9px;">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="cheat-search" id="cheatSearch" placeholder="Search commands, operators, or descriptions (e.g., grep, >>, cygpath, sticky)..." />
+      <div class="drawer-tabs" id="cheatTabs" style="padding:0 0 10px 0;border:none;"></div>
+      <table class="cheat-table">
+        <thead><tr><th>Command / Operator</th><th>What it does</th><th>Example</th></tr></thead>
+        <tbody id="cheatTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Simulated Windows Explorer Modal (for cygstart) -->
+<div class="modal-backdrop" id="explorerModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header" style="background:#182433;">
+      <span id="explorerTitle">Windows File Explorer (via cygstart)</span>
+      <button id="btnCloseExplorer" style="padding:3px 9px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--border);padding:7px 10px;border-radius:6px;margin-bottom:12px;color:var(--cyan);" id="explorerWinPath"></div>
+      <div id="explorerItems" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Graduation Modal -->
+<div class="modal-backdrop" id="gradModal">
+  <div class="modal" style="max-width:500px;text-align:center;">
+    <div class="modal-header" style="justify-content:center;color:var(--green);">🎉 Lab Complete — Cygwin Mastered!</div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="font-size:42px;">🐧⚡</div>
+      <p style="color:#cbd5e1;line-height:1.6;">You've completed all <strong>44 interactive steps</strong> across 10 modules — from <code>pwd</code> and nested <code>mkdir -pv</code> to wildcards, whiteboard overwrite <code>&gt;</code>, <code>ls -l</code> permissions, CRLF <code>dos2unix</code>, and <code>~/.bashrc</code> aliases.</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:6px;">
+        <button id="btnGradSandbox" class="primary">Explore Free Sandbox</button>
+        <button id="btnGradClose">Keep Reviewing</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. UTILITIES
+  ========================================================= */
+  const escapeHtml = (str) => String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  function formatPath(p) {
+    if (p === '/home/student') return '~';
+    if (p.startsWith('/home/student/')) return '~/' + p.slice('/home/student/'.length);
+    return p;
+  }
+
+  function cygToWinPath(p) {
+    if (p.startsWith('/cygdrive/')) {
+      const rest = p.slice('/cygdrive/'.length);
+      const drive = rest[0] ? rest[0].toUpperCase() : 'C';
+      const tail = rest.slice(1).replace(/\//g, '\\');
+      return drive + ':' + (tail || '\\');
+    }
+    if (p === '/') return 'C:\\cygwin64';
+    return 'C:\\cygwin64' + p.replace(/\//g, '\\');
+  }
+
+  function winToCygPath(wp) {
+    let s = wp.trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
+    const m = s.match(/^([a-zA-Z]):(\/.*)?$/);
+    if (m) return '/cygdrive/' + m[1].toLowerCase() + (m[2] || '');
+    return s;
+  }
+
+  function permsToOctal(p) {
+    const seg = (s) => (s[0] === 'r' ? 4 : 0) + (s[1] === 'w' ? 2 : 0) + (s[2] === 'x' || s[2] === 't' ? 1 : 0);
+    return '' + seg(p.slice(1, 4)) + seg(p.slice(4, 7)) + seg(p.slice(7, 10));
+  }
+
+  function octalToPerms(typeChar, oct) {
+    const bits = (n) => ((n & 4) ? 'r' : '-') + ((n & 2) ? 'w' : '-') + ((n & 1) ? 'x' : '-');
+    const o = oct.padStart(3, '0').slice(-3);
+    return typeChar + bits(parseInt(o[0], 10)) + bits(parseInt(o[1], 10)) + bits(parseInt(o[2], 10));
+  }
+
+  function globToRegex(pattern) {
+    let re = '^';
+    for (let i = 0; i < pattern.length; i++) {
+      const ch = pattern[i];
+      if (ch === '*') re += '.*';
+      else if (ch === '?') re += '.';
+      else if (ch === '[') {
+        const end = pattern.indexOf(']', i + 1);
+        if (end !== -1) {
+          re += '[' + pattern.slice(i + 1, end).replace(/\\/g, '\\\\') + ']';
+          i = end;
+        } else re += '\\[';
+      } else if ('.+^${}()|[]\\'.includes(ch)) re += '\\' + ch;
+      else re += ch;
+    }
+    return new RegExp(re + '$', 'i');
+  }
+
+  /* =========================================================
+     2. VIRTUAL FILESYSTEM & STATE
+  ========================================================= */
+  let state = null;
+  let lastTermOutput = '';
+
+  function makeDir(perms = 'drwxr-xr-x', children = {}) {
+    return { type: 'dir', perms, owner: 'student', group: 'student', linkCount: 1, mtime: 'Dec 28 14:17', children };
+  }
+  function makeFile(content = '', perms = '-rw-r--r--') {
+    return { type: 'file', perms, owner: 'student', group: 'student', linkCount: 1, mtime: 'Dec 28 14:17', content };
+  }
+  function makeLink(target, perms = 'lrwxrwxrwx') {
+    return { type: 'symlink', perms, owner: 'student', group: 'student', linkCount: 1, mtime: 'Dec 28 14:17', target };
+  }
+
+  function createInitialState() {
+    return {
+      cwd: '/home/student',
+      prevDir: '/home/student',
+      env: { HOME: '/home/student', USER: 'student', PWD: '/home/student', SHELL: '/bin/bash' },
+      aliases: {},
+      history: [],
+      clipboard: '',
+      caseSensitiveDirs: new Set(),
+      installedPackages: ['bash', 'coreutils', 'cygwin', 'grep', 'sed', 'gawk', 'findutils', 'tar', 'gzip', 'dos2unix', 'diffutils', 'util-linux'],
+      processes: [
+        { pid: 1024, tty: 'pty0', cmd: '/usr/bin/bash', win: false },
+        { pid: 1840, tty: '?', cmd: 'C:\\Windows\\explorer.exe', win: true },
+        { pid: 4210, tty: '?', cmd: 'C:\\Program Files\\Google\\Chrome\\chrome.exe', win: true },
+        { pid: 5112, tty: '?', cmd: 'C:\\Windows\\System32\\notepad.exe', win: true }
+      ],
+      archives: {},
+      fs: makeDir('drwxr-xr-x', {
+        home: makeDir('drwxr-xr-x', {
+          student: makeDir('drwxr-xr-x', {
+            '.bashrc': makeFile('# ~/.bashrc: Cygwin user configuration\n# Add your custom aliases below\n'),
+            '.bash_profile': makeFile('# ~/.bash_profile\nif [ -f ~/.bashrc ]; then source ~/.bashrc; fi\n'),
+            downloads: makeDir('drwxr-xr-x', {
+              'setup-x86_64.exe': makeFile('MZ[Simulated Cygwin Setup Installer]\n', '-rwxr-xr-x')
+            }),
+            perm_samples: makeDir('drwxr-xr-x', {
+              docs: makeDir('drwxr-xr-x', {}),
+              shared_tmp: makeDir('drwxrwxrwt', {}),
+              'secret.key': makeFile('PRIVATE-KEY-DEMO-001\n', '-rw-------'),
+              'notes.txt': makeFile('Permission sample file.\n', '-rw-r--r--'),
+              'run_app.sh': makeFile('#!/bin/bash\necho "App running!"\n', '-rwxr-xr-x'),
+              backups: makeDir('drwxr-xr-x', {})
+            })
+          })
+        }),
+        etc: makeDir('drwxr-xr-x', {
+          hosts: makeFile('127.0.0.1 localhost\n'),
+          passwd: makeFile('student:*:197609:197609:Student:/home/student:/bin/bash\n'),
+          group: makeFile('student:S-1-5-21:197609:\n'),
+          'nsswitch.conf': makeFile('passwd: files db\ngroup: files db\n'),
+          profile: makeFile('# System-wide profile for Cygwin\n'),
+          'bash.bashrc': makeFile('# System-wide bashrc\n'),
+          ssh: makeDir('drwxr-xr-x', { 'ssh_config': makeFile('# SSH client config\n') }),
+          fstab: makeFile('none /cygdrive cygdrive binary,posix=0,user 0 0\n'),
+          protocols: makeFile('ip 0 IP\ntcp 6 TCP\nudp 17 UDP\n'),
+          services: makeFile('ssh 22/tcp\nhttp 80/tcp\nhttps 443/tcp\n'),
+          'mime.types': makeFile('text/plain txt\ntext/html html\n'),
+          shells: makeFile('/bin/sh\n/bin/bash\n'),
+          mtab: makeFile('C:/cygwin64 / ntfs binary 0 0\n'),
+          inputrc: makeFile('set completion-ignore-case on\n'),
+          vimrc: makeFile('syntax on\nset number\n')
+        }),
+        tmp: makeDir('drwxrwxrwt', {}),
+        dev: makeDir('drwxr-xr-x', {
+          clipboard: makeFile('', '-rw-rw-rw-'),
+          null: makeFile('', 'crw-rw-rw-')
+        }),
+        cygdrive: makeDir('drwxr-xr-x', {
+          c: makeDir('drwxr-xr-x', {
+            Users: makeDir('drwxr-xr-x', {
+              Student: makeDir('drwxr-xr-x', {
+                Desktop: makeDir('drwxr-xr-x', {
+                  'welcome.txt': makeFile('Hello from your Windows Desktop!\n'),
+                  'My Docs': makeDir('drwxr-xr-x', {})
+                })
+              })
+            }),
+            'Program Files': makeDir('drwxr-xr-x', {
+              App: makeDir('drwxr-xr-x', {})
+            })
+          })
+        })
+      })
+    };
+  }
+
+  function resolvePath(inputPath, base = state.cwd) {
+    if (!inputPath || inputPath === '.') return base;
+    let p = inputPath;
+    if (p === '~') return state.env.HOME;
+    if (p.startsWith('~/')) p = state.env.HOME + '/' + p.slice(2);
+    if (!p.startsWith('/')) p = (base === '/' ? '' : base) + '/' + p;
+    const parts = p.split('/');
+    const out = [];
+    for (const part of parts) {
+      if (!part || part === '.') continue;
+      if (part === '..') out.pop();
+      else out.push(part);
+    }
+    return '/' + out.join('/');
+  }
+
+  function findChildKey(dirNode, name, dirPath) {
+    if (!dirNode || dirNode.type !== 'dir') return null;
+    if (Object.prototype.hasOwnProperty.call(dirNode.children, name)) return name;
+    if (!state.caseSensitiveDirs.has(dirPath)) {
+      const lower = name.toLowerCase();
+      for (const k of Object.keys(dirNode.children)) {
+        if (k.toLowerCase() === lower) return k;
+      }
+    }
+    return null;
+  }
+
+  function getNode(absPath, followSymlink = true) {
+    if (absPath === '/') return { node: state.fs, path: '/', parent: null, name: '' };
+    const parts = absPath.split('/').filter(Boolean);
+    let cur = state.fs;
+    let curPath = '/';
+    for (let i = 0; i < parts.length; i++) {
+      if (!cur || cur.type !== 'dir') return null;
+      const key = findChildKey(cur, parts[i], curPath);
+      if (key === null) return null;
+      const parent = cur;
+      const next = cur.children[key];
+      const nextPath = (curPath === '/' ? '' : curPath) + '/' + key;
+      if (next.type === 'symlink' && followSymlink && i < parts.length) {
+        if (i === parts.length - 1) return { node: next, path: nextPath, parent, name: key };
+        const targetAbs = resolvePath(next.target, curPath);
+        return getNode(targetAbs + '/' + parts.slice(i + 1).join('/'), followSymlink);
+      }
+      cur = next;
+      curPath = nextPath;
+      if (i === parts.length - 1) return { node: cur, path: curPath, parent, name: key };
+    }
+    return null;
+  }
+
+  function ensureDir(absPath, perms = 'drwxr-xr-x') {
+    const parts = absPath.split('/').filter(Boolean);
+    let cur = state.fs;
+    let curPath = '/';
+    const created = [];
+    for (const part of parts) {
+      const key = findChildKey(cur, part, curPath);
+      if (key !== null) {
+        cur = cur.children[key];
+        curPath = (curPath === '/' ? '' : curPath) + '/' + key;
+      } else {
+        cur.children[part] = makeDir(perms, {});
+        curPath = (curPath === '/' ? '' : curPath) + '/' + part;
+        created.push(curPath);
+        cur = cur.children[part];
+      }
+    }
+    return created;
+  }
+
+  function writeFile(absPath, content, append = false, perms = '-rw-r--r--') {
+    if (absPath === '/dev/clipboard') {
+      state.clipboard = append ? state.clipboard + content : content;
+      return { ok: true };
+    }
+    if (absPath === '/dev/null') return { ok: true };
+    const parts = absPath.split('/').filter(Boolean);
+    const fname = parts.pop();
+    const dirPath = '/' + parts.join('/');
+    const dirRes = getNode(dirPath);
+    if (!dirRes || dirRes.node.type !== 'dir') {
+      return { ok: false, err: `bash: ${absPath}: No such file or directory` };
+    }
+    const existingKey = findChildKey(dirRes.node, fname, dirRes.path);
+    if (existingKey !== null) {
+      const target = dirRes.node.children[existingKey];
+      if (target.type === 'dir') return { ok: false, err: `bash: ${absPath}: Is a directory` };
+      target.content = append ? target.content + content : content;
+      return { ok: true, key: existingKey };
+    }
+    dirRes.node.children[fname] = makeFile(content, perms);
+    return { ok: true, key: fname };
+  }
+
+  function readFileContent(absPath) {
+    if (absPath === '/dev/clipboard') return { ok: true, content: state.clipboard };
+    if (absPath === '/dev/null') return { ok: true, content: '' };
+    const res = getNode(absPath);
+    if (!res) return { ok: false, err: `No such file or directory` };
+    if (res.node.type === 'symlink') {
+      const t = resolvePath(res.node.target, absPath.split('/').slice(0, -1).join('/') || '/');
+      return readFileContent(t);
+    }
+    if (res.node.type === 'dir') return { ok: false, err: `Is a directory` };
+    return { ok: true, content: res.node.content };
+  }
+
+  /* =========================================================
+     3. TOKENIZER, EXPANDER & COMMAND ENGINE
+  ========================================================= */
+  function expandVars(str) {
+    return str.replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (_, k) => state.env[k] !== undefined ? state.env[k] : '');
+  }
+
+  function expandGlob(token) {
+    if (!/[*?[\]]/.test(token)) return [token];
+    const lastSlash = token.lastIndexOf('/');
+    let dirStr = lastSlash === -1 ? '.' : (token.slice(0, lastSlash) || '/');
+    const pat = lastSlash === -1 ? token : token.slice(lastSlash + 1);
+    const dirAbs = resolvePath(dirStr);
+    const dirRes = getNode(dirAbs);
+    if (!dirRes || dirRes.node.type !== 'dir') return [token];
+    const re = globToRegex(pat);
+    const matches = Object.keys(dirRes.node.children)
+      .filter(name => (pat.startsWith('.') ? true : !name.startsWith('.')) && re.test(name))
+      .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+    if (!matches.length) return [token];
+    return matches.map(m => lastSlash === -1 ? m : (dirStr === '/' ? '/' + m : dirStr + '/' + m));
+  }
+
+  function tokenize(input) {
+    const tokens = [];
+    let i = 0;
+    const n = input.length;
+    while (i < n) {
+      while (i < n && /\s/.test(input[i])) i++;
+      if (i >= n) break;
+      const two = input.slice(i, i + 2);
+      if (['&&', '||', '>>', '2>', '&>'].includes(two)) {
+        tokens.push({ type: 'op', val: two });
+        i += 2;
+        continue;
+      }
+      if (['|', ';', '>', '<'].includes(input[i])) {
+        tokens.push({ type: 'op', val: input[i] });
+        i++;
+        continue;
+      }
+      let val = '';
+      let quoted = false;
+      while (i < n && !/[\s|;><&]/.test(input[i])) {
+        const ch = input[i];
+        if (ch === '\\' && i + 1 < n) {
+          val += input[i + 1];
+          i += 2;
+        } else if (ch === "'") {
+          quoted = true;
+          i++;
+          while (i < n && input[i] !== "'") val += input[i++];
+          if (i < n) i++;
+        } else if (ch === '"') {
+          quoted = true;
+          i++;
+          let inner = '';
+          while (i < n && input[i] !== '"') {
+            if (input[i] === '\\' && i + 1 < n) { inner += input[i + 1]; i += 2; }
+            else inner += input[i++];
+          }
+          if (i < n) i++;
+          val += expandVars(inner);
+        } else {
+          val += ch;
+          i++;
+        }
+      }
+      if (!quoted) val = expandVars(val);
+      tokens.push({ type: 'word', val, quoted });
+    }
+    return tokens;
+  }
+
+  // Interactive Modes
+  let stdinMode = null; // { targetPath, append, lines: [] }
+  let promptMode = null; // { msg, onAnswer }
+
+  function printLine(html) {
+    const div = document.createElement('div');
+    div.className = 'term-line';
+    div.innerHTML = html;
+    termViewport.appendChild(div);
+    termViewport.scrollTop = termViewport.scrollHeight;
+  }
+
+  function printPromptEcho(cmd) {
+    printLine(`<span class="t-prompt-user">student@win-cygwin</span> <span class="t-prompt-path">${escapeHtml(formatPath(state.cwd))}</span> <span class="t-prompt-sym">$</span> ${escapeHtml(cmd)}`);
+  }
+
+  function updatePromptUI() {
+    const short = formatPath(state.cwd);
+    document.getElementById('termTitleText').textContent = `student@win-cygwin: ${short}`;
+    const label = document.getElementById('termPromptLabel');
+    if (stdinMode) {
+      label.innerHTML = `<span class="t-warn">&gt;</span>`;
+      document.getElementById('stdinDoneBtn').classList.add('show');
+    } else if (promptMode) {
+      label.innerHTML = `<span class="t-warn">${escapeHtml(promptMode.msg)}</span>`;
+      document.getElementById('stdinDoneBtn').classList.remove('show');
+    } else {
+      label.innerHTML = `<span class="t-prompt-user">student@win-cygwin</span> <span class="t-prompt-path">${escapeHtml(short)}</span> <span class="t-prompt-sym">$</span>`;
+      document.getElementById('stdinDoneBtn').classList.remove('show');
+    }
+    renderFilesDrawer();
+  }
+
+  function parseCommandList(tokens) {
+    const list = [];
+    let cur = [];
+    let op = null;
+    for (const t of tokens) {
+      if (t.type === 'op' && (t.val === ';' || t.val === '&&' || t.val === '||')) {
+        if (cur.length) list.push({ tokens: cur, nextOp: t.val, prevOp: op });
+        cur = [];
+        op = t.val;
+      } else {
+        cur.push(t);
+      }
+    }
+    if (cur.length) list.push({ tokens: cur, nextOp: null, prevOp: op });
+    return list;
+  }
+
+  function parsePipeline(tokens) {
+    const stages = [];
+    let cur = [];
+    for (const t of tokens) {
+      if (t.type === 'op' && t.val === '|') {
+        if (cur.length) stages.push(cur);
+        cur = [];
+      } else cur.push(t);
+    }
+    if (cur.length) stages.push(cur);
+    return stages;
+  }
+
+  function parseStage(stageTokens) {
+    const args = [];
+    let redirectOut = null;
+    let redirectErr = null;
+    let redirectIn = null;
+    for (let i = 0; i < stageTokens.length; i++) {
+      const t = stageTokens[i];
+      if (t.type === 'op' && ['>', '>>', '2>', '&>', '<'].includes(t.val)) {
+        const next = stageTokens[i + 1];
+        if (next) {
+          if (t.val === '>') redirectOut = { path: next.val, append: false };
+          else if (t.val === '>>') redirectOut = { path: next.val, append: true };
+          else if (t.val === '2>') redirectErr = { path: next.val, append: false };
+          else if (t.val === '&>') { redirectOut = { path: next.val, append: false }; redirectErr = { path: next.val, append: false, merge: true }; }
+          else if (t.val === '<') redirectIn = next.val;
+          i++;
+        }
+      } else {
+        if (!t.quoted && args.length > 0 && args[0] !== 'find') {
+          args.push(...expandGlob(t.val));
+        } else {
+          args.push(t.val);
+        }
+      }
+    }
+    return { args, redirectOut, redirectErr, redirectIn };
+  }
+
+  function runSingleCommand(args, stdinText) {
+    if (!args.length) return { out: '', err: '', code: 0, html: false };
+    let cmd = args[0];
+
+    // History expansion !N
+    if (/^!\d+$/.test(cmd)) {
+      const idx = parseInt(cmd.slice(1), 10) - 1;
+      if (state.history[idx]) return runLineInternal(state.history[idx], false);
+      return { out: '', err: `bash: ${cmd}: event not found\n`, code: 1 };
+    }
+
+    // Alias expansion
+    if (state.aliases[cmd]) {
+      const aliasTokens = tokenize(state.aliases[cmd]).map(t => t.val);
+      args = aliasTokens.concat(args.slice(1));
+      cmd = args[0];
+    }
+
+    const rest = args.slice(1);
+    if (rest.includes('--help') && cmd !== 'echo') {
+      return { out: `${cmd}: simulated Cygwin/Bash command. Try 'man ${cmd}' or open the Cheat Sheet.\n`, err: '', code: 0 };
+    }
+
+    // Run local script ./script.sh or /path/script.sh
+    if (cmd.startsWith('./') || cmd.endsWith('.sh')) {
+      const sp = resolvePath(cmd);
+      const nodeRes = getNode(sp);
+      if (!nodeRes || nodeRes.node.type !== 'file') {
+        return { out: '', err: `bash: ${cmd}: No such file or directory\n`, code: 127 };
+      }
+      if (!nodeRes.node.perms.includes('x')) {
+        return { out: '', err: `bash: ${cmd}: Permission denied\n`, code: 126 };
+      }
+      if (nodeRes.node.content.includes('\r\n')) {
+        return { out: '', err: `bash: ${cmd}: /bin/bash^M: bad interpreter: No such file or directory\nbash: $'\\r': command not found\n`, code: 127 };
+      }
+      const lines = nodeRes.node.content.split('\n').filter(l => l.trim() && !l.trim().startsWith('#'));
+      let outAcc = '', errAcc = '';
+      for (const l of lines) {
+        const r = runLineInternal(l.trim(), false);
+        outAcc += r.out || '';
+        errAcc += r.err || '';
+      }
+      return { out: outAcc || `Executed ${cmd}\n`, err: errAcc, code: 0 };
+    }
+
+    switch (cmd) {
+      case 'pwd':
+        return { out: state.cwd + '\n', err: '', code: 0 };
+
+      case 'clear':
+        termViewport.innerHTML = '';
+        return { out: '', err: '', code: 0, silent: true };
+
+      case 'echo': {
+        const noNl = rest[0] === '-n';
+        const text = (noNl ? rest.slice(1) : rest).join(' ');
+        return { out: text + (noNl ? '' : '\n'), err: '', code: 0 };
+      }
+
+      case 'cd': {
+        const target = rest[0] || '~';
+        let abs = '';
+        if (target === '-') abs = state.prevDir;
+        else abs = resolvePath(target);
+        const res = getNode(abs);
+        if (!res) return { out: '', err: `bash: cd: ${target}: No such file or directory\n`, code: 1 };
+        if (res.node.type === 'symlink') {
+          const sTarget = resolvePath(res.node.target, abs.split('/').slice(0, -1).join('/') || '/');
+          const sr = getNode(sTarget);
+          if (!sr || sr.node.type !== 'dir') return { out: '', err: `bash: cd: ${target}: Not a directory\n`, code: 1 };
+          state.prevDir = state.cwd;
+          state.cwd = sr.path;
+        } else if (res.node.type !== 'dir') {
+          return { out: '', err: `bash: cd: ${target}: Not a directory\n`, code: 1 };
+        } else {
+          state.prevDir = state.cwd;
+          state.cwd = res.path;
+        }
+        state.env.PWD = state.cwd;
+        return { out: target === '-' ? state.cwd + '\n' : '', err: '', code: 0 };
+      }
+
+      case 'ls': {
+        let showAll = false, longFmt = false, human = false;
+        const targets = [];
+        for (const a of rest) {
+          if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('a')) showAll = true;
+            if (a.includes('l')) longFmt = true;
+            if (a.includes('h')) human = true;
+          } else targets.push(a);
+        }
+        if (!targets.length) targets.push('.');
+        let out = '', err = '', code = 0, html = true;
+        for (const t of targets) {
+          const abs = resolvePath(t);
+          const res = getNode(abs);
+          if (!res) {
+            err += `ls: cannot access '${t}': No such file or directory\n`;
+            code = 2;
+            continue;
+          }
+          const formatEntry = (name, node) => {
+            const size = node.type === 'dir' ? 0 : (node.content ? node.content.length : 0);
+            const szStr = human ? (size >= 1024 ? (size / 1024).toFixed(1) + 'K' : size + 'B') : String(size).padStart(4, ' ');
+            let styledName = escapeHtml(name);
+            if (node.type === 'dir') styledName = `<span class="t-dir">${escapeHtml(name)}</span>`;
+            else if (node.type === 'symlink') styledName = `<span class="t-link">${escapeHtml(name)}</span> -&gt; ${escapeHtml(node.target)}`;
+            else if (node.perms.includes('x')) styledName = `<span class="t-exec">${escapeHtml(name)}</span>`;
+            if (longFmt) {
+              return `<span class="t-muted">${node.perms} ${node.linkCount} ${node.owner} ${node.group} ${szStr.padStart(5, ' ')} ${node.mtime}</span> ${styledName}`;
+            }
+            return styledName;
+          };
+          if (res.node.type === 'dir') {
+            const names = Object.keys(res.node.children)
+              .filter(n => showAll || !n.startsWith('.'))
+              .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+            if (longFmt) {
+              const lines = names.map(n => formatEntry(n, res.node.children[n]));
+              out += lines.join('\n') + (lines.length ? '\n' : '');
+            } else {
+              out += names.map(n => formatEntry(n, res.node.children[n])).join('  ') + (names.length ? '\n' : '');
+            }
+          } else {
+            out += formatEntry(res.name, res.node) + '\n';
+          }
+        }
+        return { out, err, code, html };
+      }
+
+      case 'mkdir': {
+        let parents = false, verbose = false;
+        const dirs = [];
+        for (const a of rest) {
+          if (a === '--parents') parents = true;
+          else if (a === '--verbose') verbose = true;
+          else if (a.startsWith('-')) {
+            if (a.includes('p')) parents = true;
+            if (a.includes('v')) verbose = true;
+          } else dirs.push(a);
+        }
+        if (!dirs.length) return { out: '', err: 'mkdir: missing operand\n', code: 1 };
+        let out = '', err = '', code = 0;
+        for (const d of dirs) {
+          const abs = resolvePath(d);
+          if (parents) {
+            const created = ensureDir(abs);
+            if (verbose) {
+              for (const c of created) {
+                const rel = c.startsWith(state.cwd + '/') ? c.slice(state.cwd.length + 1) : c;
+                out += `mkdir: created directory '${rel}'\n`;
+              }
+            }
+          } else {
+            const parts = abs.split('/').filter(Boolean);
+            const name = parts.pop();
+            const parent = getNode('/' + parts.join('/'));
+            if (!parent || parent.node.type !== 'dir') {
+              err += `mkdir: cannot create directory '${d}': No such file or directory\n`;
+              code = 1;
+            } else if (findChildKey(parent.node, name, parent.path)) {
+              err += `mkdir: cannot create directory '${d}': File exists\n`;
+              code = 1;
+            } else {
+              parent.node.children[name] = makeDir();
+              if (verbose) out += `mkdir: created directory '${d}'\n`;
+            }
+          }
+        }
+        return { out, err, code };
+      }
+
+      case 'touch': {
+        if (!rest.length) return { out: '', err: 'touch: missing file operand\n', code: 1 };
+        for (const f of rest) {
+          const abs = resolvePath(f);
+          if (!getNode(abs)) writeFile(abs, '', false);
+        }
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'cat': {
+        let numAll = false, numNonBlank = false, squeeze = false, showAll = false;
+        const files = [];
+        for (const a of rest) {
+          if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('n')) numAll = true;
+            if (a.includes('b')) numNonBlank = true;
+            if (a.includes('s')) squeeze = true;
+            if (a.includes('A')) showAll = true;
+          } else files.push(a);
+        }
+        let text = '';
+        let err = '', code = 0;
+        if (!files.length) {
+          text = stdinText || '';
+        } else {
+          for (const f of files) {
+            const r = readFileContent(resolvePath(f));
+            if (!r.ok) { err += `cat: ${f}: ${r.err}\n`; code = 1; }
+            else text += r.content;
+          }
+        }
+        if (squeeze) text = text.replace(/\n{3,}/g, '\n\n');
+        let html = false;
+        if (showAll) {
+          html = true;
+          text = text.split('\n').map((line, i, arr) => {
+            if (i === arr.length - 1 && line === '') return '';
+            const hasCR = line.endsWith('\r');
+            const clean = hasCR ? line.slice(0, -1) : line;
+            return escapeHtml(clean).replace(/\t/g, '^I') + (hasCR ? '<span class="t-crlf">^M</span>$' : '$');
+          }).join('\n');
+        } else if (numAll || numNonBlank) {
+          let lineNo = 1;
+          text = text.split('\n').map((l, idx, arr) => {
+            if (idx === arr.length - 1 && l === '') return '';
+            if (numNonBlank && !l.trim()) return '';
+            return String(lineNo++).padStart(6, ' ') + '\t' + l;
+          }).join('\n');
+        }
+        return { out: text, err, code, html };
+      }
+
+      case 'wc': {
+        let onlyL = false, onlyW = false, onlyC = false;
+        const files = [];
+        for (const a of rest) {
+          if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('l')) onlyL = true;
+            if (a.includes('w')) onlyW = true;
+            if (a.includes('c')) onlyC = true;
+          } else files.push(a);
+        }
+        const count = (txt) => {
+          const clean = txt.replace(/<[^>]+>/g, '');
+          const lines = clean === '' ? 0 : clean.replace(/\n$/, '').split('\n').length;
+          const words = clean.trim() ? clean.trim().split(/\s+/).length : 0;
+          const bytes = clean.length;
+          if (onlyL) return `${lines}`;
+          if (onlyW) return `${words}`;
+          if (onlyC) return `${bytes}`;
+          return `${lines} ${words} ${bytes}`;
+        };
+        if (!files.length) return { out: count(stdinText || '') + '\n', err: '', code: 0 };
+        let out = '', err = '', code = 0;
+        for (const f of files) {
+          const r = readFileContent(resolvePath(f));
+          if (!r.ok) { err += `wc: ${f}: ${r.err}\n`; code = 1; }
+          else out += `${count(r.content)} ${f}\n`;
+        }
+        return { out, err, code };
+      }
+
+      case 'head':
+      case 'tail': {
+        let n = 10;
+        const files = [];
+        for (let i = 0; i < rest.length; i++) {
+          if (rest[i] === '-n' && rest[i + 1]) { n = parseInt(rest[i + 1], 10); i++; }
+          else if (rest[i] === '-f') { /* simulated */ }
+          else if (!rest[i].startsWith('-')) files.push(rest[i]);
+        }
+        let txt = stdinText || '';
+        if (files.length) {
+          const r = readFileContent(resolvePath(files[0]));
+          if (!r.ok) return { out: '', err: `${cmd}: cannot open '${files[0]}': ${r.err}\n`, code: 1 };
+          txt = r.content;
+        }
+        const lines = txt.replace(/\n$/, '').split('\n');
+        const slice = cmd === 'head' ? lines.slice(0, n) : lines.slice(-n);
+        return { out: slice.join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'less': {
+        const file = rest[0];
+        let txt = stdinText || '';
+        let title = 'stdin';
+        if (file) {
+          const r = readFileContent(resolvePath(file));
+          if (!r.ok) return { out: '', err: `less: ${file}: ${r.err}\n`, code: 1 };
+          txt = r.content;
+          title = file;
+        }
+        openLessPager(title, txt);
+        return { out: '', err: '', code: 0, silent: true };
+      }
+
+      case 'grep': {
+        let icase = false, showNum = false, recursive = false;
+        const pos = [];
+        for (const a of rest) {
+          if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('i')) icase = true;
+            if (a.includes('n')) showNum = true;
+            if (a.includes('r')) recursive = true;
+          } else pos.push(a);
+        }
+        if (!pos.length) return { out: '', err: 'grep: missing pattern\n', code: 2 };
+        const pat = pos[0];
+        const re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), icase ? 'i' : '');
+        const files = pos.slice(1);
+        const searchText = (txt, prefix = '') => {
+          const out = [];
+          txt.replace(/\n$/, '').split('\n').forEach((line, idx) => {
+            if (re.test(line)) {
+              out.push((prefix ? prefix + ':' : '') + (showNum ? (idx + 1) + ':' : '') + line);
+            }
+          });
+          return out.join('\n') + (out.length ? '\n' : '');
+        };
+        if (!files.length) {
+          const clean = (stdinText || '').replace(/<[^>]+>/g, '');
+          const o = searchText(clean);
+          return { out: o, err: '', code: o ? 0 : 1 };
+        }
+        let out = '';
+        for (const f of files) {
+          const abs = resolvePath(f);
+          const nodeRes = getNode(abs);
+          if (!nodeRes) continue;
+          if (nodeRes.node.type === 'dir' && recursive) {
+            const walk = (d, pfx) => {
+              for (const [k, v] of Object.entries(d.children)) {
+                if (v.type === 'dir') walk(v, pfx + '/' + k);
+                else if (v.type === 'file') out += searchText(v.content, pfx + '/' + k);
+              }
+            };
+            walk(nodeRes.node, f);
+          } else if (nodeRes.node.type === 'file') {
+            out += searchText(nodeRes.node.content, files.length > 1 ? f : '');
+          }
+        }
+        return { out, err: '', code: out ? 0 : 1 };
+      }
+
+      case 'find': {
+        const start = rest[0] || '.';
+        let namePat = '*';
+        const nIdx = rest.indexOf('-name');
+        if (nIdx !== -1 && rest[nIdx + 1]) namePat = rest[nIdx + 1];
+        const re = globToRegex(namePat);
+        const startRes = getNode(resolvePath(start));
+        if (!startRes) return { out: '', err: `find: '${start}': No such file or directory\n`, code: 1 };
+        const hits = [];
+        const walk = (node, rel) => {
+          for (const [k, v] of Object.entries(node.children || {})) {
+            const nextRel = rel === '.' ? './' + k : rel + '/' + k;
+            if (re.test(k)) hits.push(nextRel);
+            if (v.type === 'dir') walk(v, nextRel);
+          }
+        };
+        if (startRes.node.type === 'dir') walk(startRes.node, start);
+        return { out: hits.join('\n') + (hits.length ? '\n' : ''), err: '', code: 0 };
+      }
+
+      case 'sort': {
+        let numeric = false, rev = false;
+        const files = [];
+        for (const a of rest) {
+          if (a === '-n') numeric = true;
+          else if (a === '-r') rev = true;
+          else if (!a.startsWith('-')) files.push(a);
+        }
+        let txt = stdinText || '';
+        if (files.length) {
+          const r = readFileContent(resolvePath(files[0]));
+          if (!r.ok) return { out: '', err: `sort: ${files[0]}: ${r.err}\n`, code: 1 };
+          txt = r.content;
+        }
+        const lines = txt.replace(/\n$/, '').split('\n').filter(Boolean);
+        lines.sort((a, b) => numeric ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
+        if (rev) lines.reverse();
+        return { out: lines.join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'uniq': {
+        const countMode = rest.includes('-c');
+        const txt = stdinText || '';
+        const lines = txt.replace(/\n$/, '').split('\n').filter(Boolean);
+        const out = [];
+        for (const l of lines) {
+          if (out.length && out[out.length - 1].line === l) out[out.length - 1].cnt++;
+          else out.push({ line: l, cnt: 1 });
+        }
+        return { out: out.map(o => countMode ? `${String(o.cnt).padStart(4, ' ')} ${o.line}` : o.line).join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'diff': {
+        if (rest.length < 2) return { out: '', err: 'diff: missing operand\n', code: 2 };
+        const a = readFileContent(resolvePath(rest[0]));
+        const b = readFileContent(resolvePath(rest[1]));
+        if (!a.ok || !b.ok) return { out: '', err: 'diff: file not found\n', code: 2 };
+        const la = a.content.replace(/\n$/, '').split('\n');
+        const lb = b.content.replace(/\n$/, '').split('\n');
+        const max = Math.max(la.length, lb.length);
+        const diffs = [];
+        for (let i = 0; i < max; i++) {
+          if (la[i] !== lb[i]) {
+            diffs.push(`${i + 1}c${i + 1}\n< ${la[i] ?? ''}\n---\n> ${lb[i] ?? ''}`);
+          }
+        }
+        return { out: diffs.join('\n') + (diffs.length ? '\n' : ''), err: '', code: diffs.length ? 1 : 0 };
+      }
+
+      case 'sed': {
+        const expr = rest[0] || '';
+        const file = rest[1];
+        const m = expr.match(/^s\/([^/]*)\/([^/]*)\/(g?)$/);
+        if (!m) return { out: '', err: `sed: unsupported expression '${expr}'\n`, code: 1 };
+        let txt = stdinText || '';
+        if (file) {
+          const r = readFileContent(resolvePath(file));
+          if (!r.ok) return { out: '', err: `sed: ${file}: ${r.err}\n`, code: 1 };
+          txt = r.content;
+        }
+        const re = new RegExp(m[1], m[3] === 'g' ? 'g' : '');
+        return { out: txt.replace(re, m[2]), err: '', code: 0 };
+      }
+
+      case 'awk': {
+        const prog = rest[0] || '';
+        const file = rest[1];
+        let txt = stdinText || '';
+        if (file) {
+          const r = readFileContent(resolvePath(file));
+          if (!r.ok) return { out: '', err: `awk: ${file}: ${r.err}\n`, code: 1 };
+          txt = r.content;
+        }
+        const fields = [...prog.matchAll(/\$(\d+)/g)].map(x => parseInt(x[1], 10));
+        const lines = txt.replace(/\n$/, '').split('\n').filter(Boolean);
+        const out = lines.map(l => {
+          const cols = l.trim().split(/\s+/);
+          if (!fields.length) return l;
+          return fields.map(f => f === 0 ? l : (cols[f - 1] || '')).join(' ');
+        });
+        return { out: out.join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'cut': {
+        let delim = '\t', fieldStr = '1';
+        const files = [];
+        for (let i = 0; i < rest.length; i++) {
+          if (rest[i].startsWith('-d')) delim = rest[i].length > 2 ? rest[i].slice(2) : (rest[++i] || ',');
+          else if (rest[i].startsWith('-f')) fieldStr = rest[i].length > 2 ? rest[i].slice(2) : (rest[++i] || '1');
+          else files.push(rest[i]);
+        }
+        const idxs = fieldStr.split(',').map(x => parseInt(x, 10) - 1);
+        let txt = stdinText || '';
+        if (files.length) {
+          const r = readFileContent(resolvePath(files[0]));
+          if (!r.ok) return { out: '', err: `cut: ${files[0]}: ${r.err}\n`, code: 1 };
+          txt = r.content;
+        }
+        const out = txt.replace(/\n$/, '').split('\n').map(l => {
+          const parts = l.split(delim);
+          return idxs.map(i => parts[i] ?? '').join(delim);
+        });
+        return { out: out.join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'cp': {
+        const recursive = rest.includes('-r') || rest.includes('-rf');
+        const interactive = rest.includes('-i');
+        const pos = rest.filter(a => !a.startsWith('-'));
+        if (pos.length < 2) return { out: '', err: 'cp: missing file operand\n', code: 1 };
+        const srcRes = getNode(resolvePath(pos[0]));
+        if (!srcRes) return { out: '', err: `cp: cannot stat '${pos[0]}': No such file or directory\n`, code: 1 };
+        const clone = (node) => JSON.parse(JSON.stringify(node));
+        const destAbs = resolvePath(pos[1]);
+        const doCopy = () => {
+          const existing = getNode(destAbs);
+          if (existing && existing.node.type === 'dir') {
+            existing.node.children[srcRes.name] = clone(srcRes.node);
+          } else {
+            const parts = destAbs.split('/').filter(Boolean);
+            const fname = parts.pop();
+            const pDir = getNode('/' + parts.join('/'));
+            if (!pDir || pDir.node.type !== 'dir') return;
+            pDir.node.children[fname] = clone(srcRes.node);
+          }
+        };
+        if (srcRes.node.type === 'dir' && !recursive) {
+          return { out: '', err: `cp: -r not specified; omitting directory '${pos[0]}'\n`, code: 1 };
+        }
+        if (interactive && getNode(destAbs) && getNode(destAbs).node.type === 'file') {
+          promptMode = {
+            msg: `cp: overwrite '${pos[1]}'? (y/n) `,
+            onAnswer: (ans) => {
+              if (ans.toLowerCase().startsWith('y')) { doCopy(); printLine(`<span class="t-muted">Copied '${escapeHtml(pos[0])}' -&gt; '${escapeHtml(pos[1])}'</span>`); }
+              else printLine(`<span class="t-muted">Skipped.</span>`);
+            }
+          };
+          return { out: '', err: '', code: 0, silent: true };
+        }
+        doCopy();
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'mv': {
+        const interactive = rest.includes('-i');
+        const pos = rest.filter(a => !a.startsWith('-'));
+        if (pos.length < 2) return { out: '', err: 'mv: missing file operand\n', code: 1 };
+        const destRaw = pos[pos.length - 1];
+        const srcs = pos.slice(0, -1);
+        const destAbs = resolvePath(destRaw);
+        const destRes = getNode(destAbs);
+        for (const s of srcs) {
+          const srcRes = getNode(resolvePath(s));
+          if (!srcRes) return { out: '', err: `mv: cannot stat '${s}': No such file or directory\n`, code: 1 };
+          const perform = () => {
+            delete srcRes.parent.children[srcRes.name];
+            if (destRes && destRes.node.type === 'dir') {
+              destRes.node.children[srcRes.name] = srcRes.node;
+            } else {
+              const parts = destAbs.split('/').filter(Boolean);
+              const fname = parts.pop();
+              const pDir = getNode('/' + parts.join('/'));
+              if (pDir && pDir.node.type === 'dir') pDir.node.children[fname] = srcRes.node;
+            }
+          };
+          if (interactive && destRes && destRes.node.type === 'file') {
+            promptMode = {
+              msg: `mv: overwrite '${destRaw}'? (y/n) `,
+              onAnswer: (ans) => { if (ans.toLowerCase().startsWith('y')) perform(); }
+            };
+            return { out: '', err: '', code: 0, silent: true };
+          }
+          perform();
+        }
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'rm': {
+        const recursive = rest.some(a => a.startsWith('-') && a.includes('r'));
+        const force = rest.some(a => a.startsWith('-') && a.includes('f'));
+        const interactive = rest.some(a => a.startsWith('-') && a.includes('i'));
+        const targets = rest.filter(a => !a.startsWith('-'));
+        if (!targets.length) return { out: '', err: 'rm: missing operand\n', code: 1 };
+        for (const t of targets) {
+          const res = getNode(resolvePath(t));
+          if (!res) {
+            if (!force) return { out: '', err: `rm: cannot remove '${t}': No such file or directory\n`, code: 1 };
+            continue;
+          }
+          if (res.node.type === 'dir' && !recursive) {
+            return { out: '', err: `rm: cannot remove '${t}': Is a directory\n`, code: 1 };
+          }
+          if (interactive && !force) {
+            promptMode = {
+              msg: `rm: remove '${t}'? (y/n) `,
+              onAnswer: (ans) => {
+                if (ans.toLowerCase().startsWith('y')) {
+                  delete res.parent.children[res.name];
+                  printLine(`<span class="t-muted">Removed '${escapeHtml(t)}'</span>`);
+                  checkStepCompletion(`rm -i ${t}`);
+                } else printLine(`<span class="t-muted">Kept '${escapeHtml(t)}'</span>`);
+              }
+            };
+            return { out: '', err: '', code: 0, silent: true };
+          }
+          delete res.parent.children[res.name];
+        }
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'rmdir': {
+        if (!rest.length) return { out: '', err: 'rmdir: missing operand\n', code: 1 };
+        for (const t of rest) {
+          const res = getNode(resolvePath(t));
+          if (!res || res.node.type !== 'dir') return { out: '', err: `rmdir: failed to remove '${t}': No such directory\n`, code: 1 };
+          if (Object.keys(res.node.children).length > 0) return { out: '', err: `rmdir: failed to remove '${t}': Directory not empty\n`, code: 1 };
+          delete res.parent.children[res.name];
+        }
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'ln': {
+        const pos = rest.filter(a => !a.startsWith('-'));
+        if (pos.length < 2) return { out: '', err: 'ln: missing file operand\n', code: 1 };
+        const linkAbs = resolvePath(pos[1]);
+        const parts = linkAbs.split('/').filter(Boolean);
+        const name = parts.pop();
+        const pDir = getNode('/' + parts.join('/'));
+        if (!pDir || pDir.node.type !== 'dir') return { out: '', err: `ln: failed to create symbolic link '${pos[1]}'\n`, code: 1 };
+        pDir.node.children[name] = makeLink(pos[0]);
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'chmod': {
+        if (rest.length < 2) return { out: '', err: 'chmod: missing operand\n', code: 1 };
+        const mode = rest[0];
+        const target = rest[1];
+        const res = getNode(resolvePath(target));
+        if (!res) return { out: '', err: `chmod: cannot access '${target}': No such file or directory\n`, code: 1 };
+        const tChar = res.node.type === 'dir' ? 'd' : '-';
+        if (/^[0-7]{3}$/.test(mode)) {
+          res.node.perms = octalToPerms(tChar, mode);
+        } else if (mode === '+x') {
+          const p = res.node.perms.split('');
+          p[3] = 'x'; p[6] = 'x'; p[9] = 'x';
+          res.node.perms = p.join('');
+        } else if (mode === '-x') {
+          const p = res.node.perms.split('');
+          p[3] = '-'; p[6] = '-'; p[9] = '-';
+          res.node.perms = p.join('');
+        } else if (mode === '+r') {
+          const p = res.node.perms.split('');
+          p[1] = 'r'; p[4] = 'r'; p[7] = 'r';
+          res.node.perms = p.join('');
+        } else if (mode === '-w') {
+          const p = res.node.perms.split('');
+          p[2] = '-'; p[5] = '-'; p[8] = '-';
+          res.node.perms = p.join('');
+        }
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'tar': {
+        const flags = rest[0] || '';
+        const archive = rest[1];
+        const target = rest[2];
+        if (!archive) return { out: '', err: 'tar: missing archive name\n', code: 1 };
+        if (flags.includes('c')) {
+          const srcAbs = resolvePath(target || '.');
+          const srcRes = getNode(srcAbs);
+          if (!srcRes) return { out: '', err: `tar: ${target}: Cannot stat: No such file or directory\n`, code: 1 };
+          state.archives[archive] = JSON.parse(JSON.stringify(srcRes.node));
+          writeFile(resolvePath(archive), `[tar.gz archive of ${target}]\n`);
+          return { out: `${target}/\n${target}/...\n`, err: '', code: 0 };
+        }
+        if (flags.includes('x')) {
+          if (!state.archives[archive]) return { out: '', err: `tar: ${archive}: Cannot open: No such file or directory\n`, code: 1 };
+          const base = archive.replace(/\.tar\.gz$/, '_extracted');
+          const cwdRes = getNode(state.cwd);
+          cwdRes.node.children[base] = JSON.parse(JSON.stringify(state.archives[archive]));
+          return { out: `${base}/\nExtracted ${archive} successfully.\n`, err: '', code: 0 };
+        }
+        return { out: '', err: 'tar: use -czvf to create or -xzvf to extract\n', code: 1 };
+      }
+
+      case 'ps': {
+        const includeWin = rest.includes('-W');
+        const rows = state.processes
+          .filter(p => includeWin || !p.win)
+          .map(p => `${String(p.pid).padStart(7)} ${p.tty.padEnd(6)} ${p.cmd}`);
+        return { out: '    PID TTY    COMMAND\n' + rows.join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'kill': {
+        const pidStr = rest.find(a => /^\d+$/.test(a));
+        if (!pidStr) return { out: '', err: 'kill: usage: kill [-9] <pid>\n', code: 1 };
+        const pid = parseInt(pidStr, 10);
+        const idx = state.processes.findIndex(p => p.pid === pid);
+        if (idx === -1) return { out: '', err: `bash: kill: (${pid}) - No such process\n`, code: 1 };
+        const removed = state.processes.splice(idx, 1)[0];
+        return { out: `Terminated PID ${pid} (${removed.cmd})\n`, err: '', code: 0 };
+      }
+
+      case 'df':
+        return { out: 'Filesystem      Size  Used Avail Use% Mounted on\nC:/cygwin64     476G  182G  294G  39% /\nC:              476G  182G  294G  39% /cygdrive/c\n', err: '', code: 0 };
+
+      case 'du': {
+        const cwdRes = getNode(state.cwd);
+        const items = Object.entries(cwdRes.node.children || {}).map(([k, v]) => {
+          const sz = v.type === 'dir' ? '4.0K' : Math.max(1, Math.ceil((v.content || '').length / 1024)) + '.0K';
+          return `${sz.padEnd(6)} ${k}`;
+        });
+        return { out: items.join('\n') + '\n', err: '', code: 0 };
+      }
+
+      case 'history':
+        return { out: state.history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join('\n') + '\n', err: '', code: 0 };
+
+      case 'man':
+        return { out: `MANUAL PAGE: ${rest[0] || 'bash'}\nUse '--help' for quick syntax or click 'Cheat Sheet' in the top bar for a full reference.\n`, err: '', code: 0 };
+
+      case 'alias': {
+        if (!rest.length) {
+          return { out: Object.entries(state.aliases).map(([k, v]) => `alias ${k}='${v}'`).join('\n') + '\n', err: '', code: 0 };
+        }
+        const raw = rest.join(' ');
+        const m = raw.match(/^([a-zA-Z0-9_]+)=(.*)$/);
+        if (m) state.aliases[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+        return { out: '', err: '', code: 0 };
+      }
+
+      case 'source':
+      case '.': {
+        const f = rest[0] || '~/.bashrc';
+        const r = readFileContent(resolvePath(f));
+        if (!r.ok) return { out: '', err: `bash: ${f}: ${r.err}\n`, code: 1 };
+        const lines = r.content.split('\n');
+        for (const l of lines) {
+          const t = l.trim();
+          if (t && !t.startsWith('#')) runLineInternal(t, false);
+        }
+        return { out: `Sourced ${f}\n`, err: '', code: 0 };
+      }
+
+      case 'cygpath': {
+        const toWin = rest.includes('-w');
+        const toUnix = rest.includes('-u');
+        const p = rest.find(a => !a.startsWith('-')) || state.cwd;
+        if (toWin) return { out: cygToWinPath(resolvePath(p)) + '\n', err: '', code: 0 };
+        if (toUnix) return { out: winToCygPath(p) + '\n', err: '', code: 0 };
+        return { out: resolvePath(p) + '\n', err: '', code: 0 };
+      }
+
+      case 'cygstart': {
+        const t = rest[0] || '.';
+        openExplorerModal(resolvePath(t));
+        return { out: `Opened Windows Explorer for ${cygToWinPath(resolvePath(t))}\n`, err: '', code: 0 };
+      }
+
+      case 'cygcheck': {
+        if (rest.includes('-c')) {
+          return { out: state.installedPackages.map(p => `${p.padEnd(18)} OK`).join('\n') + '\n', err: '', code: 0 };
+        }
+        if (rest.includes('-p')) {
+          const q = rest[rest.indexOf('-p') + 1] || 'nano';
+          return { out: `Found 1 match for ${q}\n${q}-7.2-1 - The ${q} package (install via setup-x86_64.exe -q -P ${q})\n`, err: '', code: 0 };
+        }
+        return { out: 'Cygwin check utility. Try: cygcheck -c  or  cygcheck -p nano\n', err: '', code: 0 };
+      }
+
+      case 'setup-x86_64.exe':
+      case '/home/student/downloads/setup-x86_64.exe':
+      case '/cygdrive/c/Users/Student/Downloads/setup-x86_64.exe': {
+        const pIdx = rest.indexOf('-P');
+        const pkgs = (pIdx !== -1 && rest[pIdx + 1]) ? rest[pIdx + 1].split(',') : [];
+        for (const pkg of pkgs) {
+          if (pkg && !state.installedPackages.includes(pkg)) state.installedPackages.push(pkg);
+        }
+        return { out: `Running setup-x86_64.exe in quiet mode...\nInstalled/verified: ${pkgs.join(', ') || 'base'}\n`, err: '', code: 0 };
+      }
+
+      case 'dos2unix': {
+        const f = rest[0];
+        if (!f) return { out: '', err: 'dos2unix: missing file\n', code: 1 };
+        const abs = resolvePath(f);
+        const r = readFileContent(abs);
+        if (!r.ok) return { out: '', err: `dos2unix: ${f}: ${r.err}\n`, code: 1 };
+        writeFile(abs, r.content.replace(/\r\n/g, '\n'), false);
+        return { out: `dos2unix: converting file ${f} to Unix format...\n`, err: '', code: 0 };
+      }
+
+      case 'nano':
+      case 'vim': {
+        const f = rest[0] || 'untitled.txt';
+        openNanoEditor(resolvePath(f), f);
+        return { out: '', err: '', code: 0, silent: true };
+      }
+
+      case 'enable-case-sensitivity': {
+        const p = resolvePath(rest[0] || '~/case_test');
+        ensureDir(p);
+        state.caseSensitiveDirs.add(p);
+        return { out: `Simulated per-folder case sensitivity ENABLED for ${p}\n(On real Windows 10/11 Admin PowerShell: fsutil.exe file setCaseSensitiveInfo "${cygToWinPath(p)}" enable)\n`, err: '', code: 0 };
+      }
+
+      default:
+        return { out: '', err: `bash: ${cmd}: command not found\n`, code: 127 };
+    }
+  }
+
+  function runLineInternal(rawLine, recordAndEcho = true) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) return { out: '', err: '', code: 0 };
+
+    if (recordAndEcho) {
+      printPromptEcho(trimmed);
+      if (state.history[state.history.length - 1] !== trimmed) state.history.push(trimmed);
+    }
+
+    const tokens = tokenize(trimmed);
+    // Special case: cat > file or cat >> file with no stdin
+    if (recordAndEcho && tokens.length === 3 && tokens[0].val === 'cat' && tokens[1].type === 'op' && (tokens[1].val === '>' || tokens[1].val === '>>')) {
+      const targetPath = resolvePath(tokens[2].val);
+      stdinMode = { targetPath, append: tokens[1].val === '>>', lines: [], rawCmd: trimmed };
+      printLine(`<span class="t-muted">(Type lines and press Enter. Press Ctrl+D or click "Ctrl+D (Save & Exit)" when done.)</span>`);
+      updatePromptUI();
+      return { out: '', err: '', code: 0, silent: true };
+    }
+
+    const cmds = parseCommandList(tokens);
+    let lastCode = 0;
+    let totalOut = '', totalErr = '', isHtml = false;
+
+    for (const c of cmds) {
+      if (c.prevOp === '&&' && lastCode !== 0) continue;
+      if (c.prevOp === '||' && lastCode === 0) continue;
+
+      const stages = parsePipeline(c.tokens);
+      let pipeData = '';
+      let stageRes = { out: '', err: '', code: 0, html: false };
+
+      for (let s = 0; s < stages.length; s++) {
+        const parsed = parseStage(stages[s]);
+        let stdin = pipeData;
+        if (parsed.redirectIn) {
+          const ri = readFileContent(resolvePath(parsed.redirectIn));
+          if (!ri.ok) {
+            stageRes = { out: '', err: `bash: ${parsed.redirectIn}: ${ri.err}\n`, code: 1 };
+            break;
+          }
+          stdin = ri.content;
+        }
+        stageRes = runSingleCommand(parsed.args, stdin);
+        if (parsed.redirectErr) {
+          const errText = parsed.redirectErr.merge ? (stageRes.out + stageRes.err) : stageRes.err;
+          writeFile(resolvePath(parsed.redirectErr.path), errText, parsed.redirectErr.append);
+          stageRes.err = '';
+          if (parsed.redirectErr.merge) stageRes.out = '';
+        }
+        if (parsed.redirectOut && !parsed.redirectErr?.merge) {
+          writeFile(resolvePath(parsed.redirectOut.path), stageRes.out.replace(/<[^>]+>/g, ''), parsed.redirectOut.append);
+          stageRes.out = '';
+        }
+        pipeData = stageRes.out;
+      }
+
+      lastCode = stageRes.code;
+      if (stageRes.out) { totalOut += stageRes.out; if (stageRes.html) isHtml = true; }
+      if (stageRes.err) totalErr += stageRes.err;
+    }
+
+    if (recordAndEcho) {
+      if (totalOut) {
+        const cleanOut = totalOut.replace(/\n$/, '');
+        printLine(isHtml ? cleanOut : escapeHtml(cleanOut));
+      }
+      if (totalErr) {
+        printLine(`<span class="t-err">${escapeHtml(totalErr.replace(/\n$/, ''))}</span>`);
+      }
+      lastTermOutput = totalOut + totalErr;
+      updatePromptUI();
+      checkStepCompletion(trimmed);
+    }
+
+    return { out: totalOut, err: totalErr, code: lastCode };
+  }
+
+  /* =========================================================
+     4. INTERACTIVE MODALS & OVERLAYS (less, nano, explorer)
+  ========================================================= */
+  let lessLines = [];
+  let lessQuery = '';
+  function openLessPager(title, content) {
+    lessLines = content.replace(/\n$/, '').split('\n');
+    lessQuery = '';
+    document.getElementById('lessTitle').textContent = `less — ${title}`;
+    document.getElementById('lessSearchInput').value = '';
+    renderLessBody();
+    document.getElementById('lessOverlay').classList.add('show');
+  }
+  function renderLessBody() {
+    const body = document.getElementById('lessBody');
+    const html = lessLines.map((l, i) => {
+      let s = escapeHtml(l);
+      if (lessQuery) {
+        const re = new RegExp(`(${lessQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        s = s.replace(re, '<span class="t-match">$1</span>');
+      }
+      return `<span class="t-dim">${String(i + 1).padStart(3)}</span>  ${s}`;
+    }).join('\n');
+    body.innerHTML = html;
+    document.getElementById('lessStatus').textContent = `${lessLines.length} lines`;
+  }
+  document.getElementById('lessSearchBtn').onclick = () => {
+    lessQuery = document.getElementById('lessSearchInput').value.trim();
+    renderLessBody();
+  };
+  document.getElementById('lessSearchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { lessQuery = e.target.value.trim(); renderLessBody(); }
+    if (e.key === 'Escape') { document.getElementById('lessOverlay').classList.remove('show'); termInput.focus(); }
+  });
+  document.getElementById('lessQuitBtn').onclick = () => {
+    document.getElementById('lessOverlay').classList.remove('show');
+    termInput.focus();
+  };
+
+  let nanoTarget = null;
+  function openNanoEditor(absPath, label) {
+    nanoTarget = absPath;
+    const r = readFileContent(absPath);
+    document.getElementById('nanoTitle').textContent = `GNU nano 7.2 — ${label}`;
+    document.getElementById('nanoTextarea').value = r.ok ? r.content : '';
+    document.getElementById('nanoStatus').textContent = r.ok ? 'Loaded existing file' : '[ New File ]';
+    document.getElementById('nanoOverlay').classList.add('show');
+    document.getElementById('nanoTextarea').focus();
+  }
+  function saveNano() {
+    if (!nanoTarget) return;
+    writeFile(nanoTarget, document.getElementById('nanoTextarea').value, false);
+    document.getElementById('nanoStatus').textContent = `[ Wrote ${nanoTarget} ]`;
+    renderFilesDrawer();
+  }
+  document.getElementById('nanoSaveBtn').onclick = saveNano;
+  document.getElementById('nanoExitBtn').onclick = () => {
+    document.getElementById('nanoOverlay').classList.remove('show');
+    termInput.focus();
+  };
+  document.getElementById('nanoTextarea').addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.key.toLowerCase() === 'o') { e.preventDefault(); saveNano(); }
+    if (e.ctrlKey && e.key.toLowerCase() === 'x') { e.preventDefault(); document.getElementById('nanoOverlay').classList.remove('show'); termInput.focus(); }
+  });
+
+  function openExplorerModal(absPath) {
+    const res = getNode(absPath);
+    document.getElementById('explorerWinPath').textContent = cygToWinPath(absPath);
+    const itemsEl = document.getElementById('explorerItems');
+    if (res && res.node.type === 'dir') {
+      const entries = Object.entries(res.node.children).sort();
+      itemsEl.innerHTML = entries.map(([name, node]) => `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:9px;text-align:center;">
+          <div style="font-size:22px;margin-bottom:4px;">${node.type === 'dir' ? '📁' : '📄'}</div>
+          <div style="font-family:var(--mono);font-size:11px;word-break:break-word;">${escapeHtml(name)}</div>
+        </div>
+      `).join('') || '<div class="t-muted">This folder is empty.</div>';
+    } else {
+      itemsEl.innerHTML = `<div class="t-muted">Opened item with default Windows application.</div>`;
+    }
+    document.getElementById('explorerModal').classList.add('show');
+  }
+  document.getElementById('btnCloseExplorer').onclick = () => document.getElementById('explorerModal').classList.remove('show');
+
+  /* =========================================================
+     5. CURRICULUM: 10 MODULES, 44 STEPS
+  ========================================================= */
+  const MODULES = [
+    { id: 1, name: 'Module 1: Navigating & Bridging to Windows' },
+    { id: 2, name: 'Module 2: Creating Nested Folders (mkdir -p / -pv)' },
+    { id: 3, name: 'Module 3: Creating Files, echo & Quoting' },
+    { id: 4, name: 'Module 4: cat Mastery & Redirection Operators' },
+    { id: 5, name: 'Module 5: Wildcards (*, ?, []) & Overwrite' },
+    { id: 6, name: 'Module 6: Managing Files (cp, mv, rm, ln -s)' },
+    { id: 7, name: 'Module 7: Command Chaining & Text Power Tools' },
+    { id: 8, name: 'Module 8: Reading ls -l Permissions & chmod' },
+    { id: 9, name: 'Module 9: Archives, Processes & System Tools' },
+    { id: 10, name: 'Module 10: Cygwin Superpowers, Quirks & .bashrc' }
+  ];
+
+  const STEPS = [
+    // Module 1
+    { mod: 1, title: 'Check where you are (pwd)', desc: '<code>pwd</code> stands for <strong>print working directory</strong>. In Cygwin, your home folder <code>~</code> maps to <code>/home/student</code> (which lives on Windows at <code>C:\\cygwin64\\home\\student</code>).', analogy: 'Think of <code>pwd</code> as dropping a pin on the map so you always know which folder you are standing inside.', cmds: ['pwd'], hint: 'Type pwd and press Enter.', success: 'Nice! You are inside /home/student (~), your Cygwin home folder.' },
+    { mod: 1, title: 'List files with human-readable sizes', desc: '<code>ls -lh</code> lists files with details (<code>-l</code>) and readable sizes (<code>-h</code>). Add <code>-a</code> (<code>ls -la</code>) whenever you want to see hidden dotfiles like <code>.bashrc</code>.', cmds: ['ls -lh'], hint: 'Run ls -lh (or try ls -la to see .bashrc too).', success: 'You can see permissions, owner, sizes, and names cleanly.' },
+    { mod: 1, title: 'Leading / root directory vs relative paths', desc: 'A leading forward slash <code>/</code> starts from the very top of the Linux filesystem (root). Without <code>/</code>, <code>etc</code> looks inside your current folder; <code>/etc</code> jumps straight to the system config folder.', cmds: ['cd /etc'], hint: 'Type cd /etc to jump to the system configuration directory.', success: 'Awesome! A leading / always anchors the path at root.' },
+    { mod: 1, title: 'Pipe ls /etc into wc -l', desc: 'The pipe operator <code>|</code> takes the output of the left command and feeds it directly into the right command. Here we count how many items live inside <code>/etc</code>.', cmds: ['ls /etc | wc -l'], hint: 'Type ls /etc | wc -l and press Enter.', success: 'Pipeline complete! wc -l counted every line output by ls /etc.' },
+    { mod: 1, title: 'Jump to Windows Desktop & return', desc: 'On Cygwin, <code>cd Desktop</code> fails because <code>~</code> is Cygwin’s own folder. Your Windows C: drive lives at <code>/cygdrive/c</code>. Always wrap paths with spaces in quotes (or escape with <code>\\ </code>).', cmds: ['cd "/cygdrive/c/Users/Student/Desktop"', 'cd -'], hint: 'First run cd "/cygdrive/c/Users/Student/Desktop", then cd - to toggle back.', success: 'You bridged seamlessly between Cygwin and Windows, and toggled back with cd -!' },
+
+    // Module 2
+    { mod: 2, title: 'Create and enter your practice workspace', desc: 'Let’s make a clean folder called <code>practice</code> in your home directory and move into it using <code>&&</code> (which runs the second command only if the first succeeds).', stage: () => { state.cwd = '/home/student'; }, cmds: ['mkdir practice && cd practice'], hint: 'Type mkdir practice && cd practice.', success: 'Workspace created and active! Notice your prompt path updated.' },
+    { mod: 2, title: 'Build a nested chain silently (mkdir -p)', desc: '<code>mkdir -p</code> (<code>--parents</code>) creates every missing parent folder in one shot and ignores folders that already exist.', analogy: 'Think of <code>mkdir -p</code> like nesting Russian dolls—it builds dir1 → dir2 → dir3 in a single command.', stage: () => ensureDir('/home/student/practice'), cmds: ['mkdir -p dir1/dir2/dir3'], hint: 'Run mkdir -p dir1/dir2/dir3.', success: 'Done silently! No output means no errors in Unix.' },
+    { mod: 2, title: 'Build a nested chain verbosely (mkdir -pv)', desc: 'Adding <code>-v</code> (<code>--verbose</code>) makes <code>mkdir -pv</code> print a confirmation line for every single folder it creates.', stage: () => ensureDir('/home/student/practice'), cmds: ['mkdir -pv dir4/dir5/dir6'], hint: 'Run mkdir -pv dir4/dir5/dir6.', success: 'Clear confirmation! -pv is just shorthand for -p -v (--parents --verbose).' },
+
+    // Module 3
+    { mod: 3, title: 'Create instant blank files (touch)', desc: '<code>touch</code> creates one or more empty files instantly (or updates their timestamp if they already exist).', stage: () => { ensureDir('/home/student/practice'); state.cwd = '/home/student/practice'; }, cmds: ['touch notes.txt script.sh data.csv'], hint: 'Run touch notes.txt script.sh data.csv.', success: 'All three files created! Check the Files Tree drawer to see them live.' },
+    { mod: 3, title: 'Double vs single quotes with echo', desc: 'Double quotes <code>" "</code> keep spaces together while expanding variables like <code>$HOME</code>. Single quotes <code>\' \'</code> treat every character literally.', cmds: ['echo "Hello from $HOME"', "echo 'Hello from $HOME'"], hint: 'Run both echo lines to compare how $HOME behaves.', success: 'Spot the difference! Double quotes expanded $HOME; single quotes kept it literal.' },
+    { mod: 3, title: 'Create files with echo and > redirect', desc: 'Redirecting <code>echo</code> with <code>&gt;</code> writes the text directly into a file instead of printing it on screen.', cmds: ['echo "This is a test" > test_1.txt', 'echo "Second test line" > test_2.txt', 'echo "Third test line" > test_3.txt'], hint: 'Run each echo ... > test_N.txt command.', success: 'Three test files created with content!' },
+    { mod: 3, title: 'Append a line safely with >>', desc: 'Unlike <code>&gt;</code>, the double arrow <code>&gt;&gt;</code> adds text to the bottom of a file without erasing existing content.', cmds: ['echo "First line" > notes.txt', 'echo "Second line" >> notes.txt'], hint: 'Use > for the first line and >> to append the second.', success: 'Appended cleanly! notes.txt now holds both lines.' },
+    { mod: 3, title: 'Multi-line file with cat > and Ctrl+D', desc: 'Running <code>cat &gt; todo.txt</code> lets you type multiple lines straight into the file. When done, press <strong>Ctrl+D</strong> (or click the amber chip).', cmds: ['cat > todo.txt'], hint: 'Run cat > todo.txt, type a line or two, then press Ctrl+D.', success: 'You saved a multi-line file directly from stdin using Ctrl+D!' },
+
+    // Module 4
+    { mod: 4, title: 'Pass multiple files to cat at once', desc: '<code>cat</code> (short for <strong>concatenate</strong>) only <em>reads</em> files—it never modifies or deletes them. You can pass multiple filenames separated by spaces.', stage: () => stageTestFiles(), cmds: ['cat test_1.txt test_2.txt test_3.txt'], hint: 'Run cat test_1.txt test_2.txt test_3.txt.', success: 'All three files printed in sequence, and all originals are still untouched.' },
+    { mod: 4, title: 'Line numbering with cat -n', desc: 'Use <code>cat -n</code> to number every line, <code>-b</code> for non-blank lines only, or <code>-s</code> to squeeze multiple blank lines.', stage: () => stageTestFiles(), cmds: ['cat -n notes.txt'], hint: 'Run cat -n notes.txt.', success: 'Clean numbered output! Handy for reviewing code and logs.' },
+    { mod: 4, title: 'Input redirection (<)', desc: '<code>&lt;</code> feeds a file’s contents into a command’s standard input instead of passing the filename as an argument.', stage: () => stageTestFiles(), cmds: ['wc -l < notes.txt'], hint: 'Run wc -l < notes.txt.', success: 'wc -l counted the lines streamed in from notes.txt.' },
+    { mod: 4, title: 'Redirect only errors (2>)', desc: 'Errors go to <code>stderr</code> (stream 2). Using <code>2&gt;</code> captures only error messages in a file so your screen stays clean.', cmds: ['ls missingfile 2> err.txt'], hint: 'Run ls missingfile 2> err.txt.', success: 'The error was captured inside err.txt instead of flooding your terminal.' },
+    { mod: 4, title: 'Redirect stdout AND stderr (&>)', desc: '<code>&amp;&gt;</code> combines both normal output and error messages into the same destination file.', cmds: ['ls test_1.txt missingfile &> all.txt'], hint: 'Run ls test_1.txt missingfile &> all.txt.', success: 'Both normal output and errors landed in all.txt together!' },
+
+    // Module 5
+    { mod: 5, title: 'Single-character wildcard (?)', desc: '<code>?</code> matches <strong>exactly one</strong> character. We staged <code>test_.txt</code>, <code>test_10.txt</code>, and <code>test_notes.md</code>—watch which files <code>test_?.txt</code> skips!', stage: () => stageWildcardFiles(), cmds: ['cat test_?.txt'], hint: 'Run cat test_?.txt.', success: 'Only test_1.txt, test_2.txt, test_3.txt matched! test_.txt (0 chars) and test_10.txt (2 chars) were skipped.' },
+    { mod: 5, title: 'Zero-or-more wildcard (*)', desc: '<code>*</code> matches <strong>zero or more</strong> characters. Compare <code>test_*.txt</code> against <code>test_*</code> (which also grabs <code>test_notes.md</code>!).', stage: () => stageWildcardFiles(), cmds: ['cat test_*.txt', 'cat test_*'], hint: 'Run both commands to compare the matches.', success: 'You mastered *! Always add the extension (*.txt) when you want to filter file types.' },
+    { mod: 5, title: 'Character set wildcard ([ ])', desc: '<code>[12]</code> matches any <strong>one</strong> character listed inside the brackets.', stage: () => stageWildcardFiles(), cmds: ['cat test_[12].txt'], hint: 'Run cat test_[12].txt.', success: 'Matched only test_1.txt and test_2.txt!' },
+    { mod: 5, title: 'Combine files & the Whiteboard Overwrite', desc: '<code>cat t* &gt; combined.txt</code> copies contents into a new file without erasing originals. Run it a <strong>second</strong> time to see <code>&gt;</code> wipe the file clean first, then use <code>&gt;&gt;</code> to append.', analogy: 'Think of <code>&gt;</code> like a whiteboard: it erases everything currently on the board before writing the new text.', stage: () => stageWildcardFiles(), cmds: ['cat t* > combined.txt && cat combined.txt', 'cat t* > combined.txt', 'cat t* >> combined.txt'], hint: 'Run the three commands in order and inspect combined.txt.', success: 'Now you know the exact difference between > (overwrite) and >> (append)!' },
+
+    // Module 6
+    { mod: 6, title: 'Copy files & folders (cp / cp -r)', desc: 'Use <code>cp</code> for files and <code>cp -r</code> (recursive) to copy an entire folder and everything inside it.', stage: () => stageManageFiles(), cmds: ['cp notes.txt notes_backup.txt && cp -r dir4 dir4_backup'], hint: 'Run cp notes.txt notes_backup.txt && cp -r dir4 dir4_backup.', success: 'Both the file and the full nested directory were copied!' },
+    { mod: 6, title: 'Move and rename files (mv)', desc: 'Unlike <code>cat</code>, <code>mv</code> actually moves the original file. Moving to a new name in the same folder renames it. Add <code>-i</code> to prompt before overwriting.', stage: () => stageManageFiles(), cmds: ['mv test_1.txt dir4/ && mv combined.txt final_notes.txt'], hint: 'Run mv test_1.txt dir4/ && mv combined.txt final_notes.txt.', success: 'test_1.txt moved into dir4/ and combined.txt was renamed to final_notes.txt.' },
+    { mod: 6, title: 'Permanent delete with prompt (rm -i)', desc: '<code>rm</code> <strong>permanently deletes</strong> files—it bypasses the Windows Recycle Bin! Always use <code>-i</code> when deleting wildcards or important files.', stage: () => stageManageFiles(), cmds: ['rm -i test_.txt'], hint: 'Run rm -i test_.txt and answer y.', success: 'Deleted safely after confirmation!' },
+    { mod: 6, title: 'Remove empty vs non-empty folders', desc: '<code>rmdir</code> only deletes an <strong>empty</strong> folder (safety first!). To delete a folder with files inside, use <code>rm -r</code>.', stage: () => stageManageFiles(), cmds: ['mkdir empty_dir && rmdir empty_dir', 'rm -r dir4_backup'], hint: 'Run both commands to see rmdir and rm -r in action.', success: 'Both directories removed cleanly.' },
+    { mod: 6, title: 'Create a symbolic link (ln -s)', desc: 'A symlink is a shortcut that points to another file or folder—great for linking your Windows Desktop right into your Cygwin home!', cmds: ['ln -s /cygdrive/c/Users/Student/Desktop ~/win_desktop'], hint: 'Run ln -s /cygdrive/c/Users/Student/Desktop ~/win_desktop.', success: 'Shortcut created! Now cd ~/win_desktop jumps straight to your Windows Desktop.' },
+
+    // Module 7
+    { mod: 7, title: 'Command chaining (;, &&, ||)', desc: '<code>;</code> runs commands unconditionally. <code>&amp;&amp;</code> runs the next only on success. <code>||</code> runs the next only on failure.', stage: () => stageTextToolFiles(), cmds: ['cd missing_dir || echo "Folder missing" ; ls test_2.txt && echo "Found it!"'], hint: 'Run the full chaining line.', success: '|| caught the missing directory, ; continued, and && ran after ls succeeded!' },
+    { mod: 7, title: 'Preview logs with head, tail & less', desc: 'Use <code>head -n 3</code> for the top lines, <code>tail -n 3</code> for the bottom, and <code>less</code> to scroll and search (<code>/</code> to find, <code>q</code> to quit).', stage: () => stageTextToolFiles(), cmds: ['head -n 3 app.log', 'tail -n 3 app.log', 'less app.log'], hint: 'Try head, tail, and open less app.log (press q to exit less).', success: 'You can inspect huge log files without flooding your screen!' },
+    { mod: 7, title: 'Search inside files (grep) & by name (find)', desc: '<code>grep -in</code> searches text case-insensitively with line numbers. <code>find</code> locates filenames across nested folders.', stage: () => stageTextToolFiles(), cmds: ['grep -in "error" app.log', 'find . -name "*.txt"'], hint: 'Run grep -in "error" app.log and find . -name "*.txt".', success: 'Found every matching error line and every .txt file in the tree!' },
+    { mod: 7, title: 'Count duplicates (sort | uniq -c) & diff', desc: '<code>uniq</code> only removes <em>adjacent</em> duplicates, so you almost always pipe <code>sort</code> into it first. <code>diff</code> compares two files line-by-line.', stage: () => stageTextToolFiles(), cmds: ['sort names.txt | uniq -c', 'diff v1.txt v2.txt'], hint: 'Run sort names.txt | uniq -c and diff v1.txt v2.txt.', success: 'Grouped duplicate counts and saw exact line differences!' },
+    { mod: 7, title: 'Transform text (sed, awk, cut)', desc: '<code>sed</code> replaces text on the fly, <code>awk</code> prints whitespace columns, and <code>cut</code> slices delimited CSV columns.', stage: () => stageTextToolFiles(), cmds: ["sed 's/old/new/g' v1.txt", "awk '{print $1, $3}' metrics.txt", "cut -d',' -f1,2 data.csv"], hint: 'Run all three text-processing commands.', success: 'You just used the classic Unix text-processing trio!' },
+
+    // Module 8
+    { mod: 8, title: 'Decode ls -l permission strings', desc: 'Run <code>ls -l ~/perm_samples</code> to see all 5 permission patterns in action (<code>drwxr-xr-x</code>, <code>drwxrwxrwt</code>, <code>-rw-------</code>, <code>-rw-r--r--</code>, <code>-rwxr-xr-x</code>) and hard link count <code>1</code>. Click any button below to decode it!', widget: 'permDecoder', cmds: ['ls -l ~/perm_samples'], hint: 'Run ls -l ~/perm_samples and explore the decoder widget above.', success: 'You can now read any 10-character Linux/Cygwin permission string at a glance!' },
+    { mod: 8, title: 'Make a script executable (chmod +x)', desc: 'Scripts start as <code>-rw-r--r--</code>. Adding <code>+x</code> flips them to <code>-rwxr-xr-x</code> so you can execute them with <code>./script.sh</code>.', stage: () => { ensureDir('/home/student/practice'); writeFile('/home/student/practice/script.sh', '#!/bin/bash\necho "Script ran successfully!"\n', false, '-rw-r--r--'); state.cwd = '/home/student/practice'; }, cmds: ['chmod +x ~/practice/script.sh', './script.sh'], hint: 'First chmod +x ~/practice/script.sh, then run ./script.sh.', success: 'Permissions flipped to -rwxr-xr-x and your script executed!' },
+
+    // Module 9
+    { mod: 9, title: 'Create & extract .tar.gz archives', desc: '<code>tar -czvf</code> compresses a folder into a tarball (<code>c</code>reate, g<code>z</code>ip, <code>v</code>erbose, <code>f</code>ile). Swap <code>c</code> for <code>x</code> to extract it.', stage: () => stageManageFiles(), cmds: ['tar -czvf archive.tar.gz dir4', 'tar -xzvf archive.tar.gz'], hint: 'Run both tar commands.', success: 'Archive created and extracted cleanly!' },
+    { mod: 9, title: 'Inspect Windows processes (ps -W) & kill', desc: 'In Cygwin, <code>ps -W</code> includes native <strong>Windows</strong> processes like <code>chrome.exe</code>. Use <code>kill</code> with the PID to stop a process.', cmds: ['ps -W | grep -i chrome', 'kill 4210'], hint: 'Run ps -W | grep -i chrome, then kill 4210.', success: 'You spotted a Windows process inside Cygwin and terminated it by PID.' },
+    { mod: 9, title: 'Check disk space & folder sizes', desc: '<code>df -h</code> shows free disk space across drives; <code>du -sh *</code> summarizes the size of each item in the current directory.', cmds: ['df -h', 'du -sh *'], hint: 'Run df -h and du -sh *.', success: 'Great habit for keeping disks tidy!' },
+    { mod: 9, title: 'History, man pages & --help', desc: 'Every command you ran is saved in <code>history</code> (you can re-run #3 with <code>!3</code>). Use <code>man</code> or <code>--help</code> whenever you forget a flag.', cmds: ['history | tail -n 10', 'man grep', 'ls --help'], hint: 'Run the three help/history commands.', success: 'You know how to look up any command right inside the terminal.' },
+
+    // Module 10
+    { mod: 10, title: 'Cygwin bridges: cygpath & cygstart', desc: '<code>cygpath -w</code> converts Cygwin paths to Windows paths. <code>cygstart .</code> opens the current folder in <strong>Windows File Explorer</strong>.', cmds: ['cygpath -w ~', 'cygstart .'], hint: 'Run cygpath -w ~ and cygstart .', success: 'You bridged directly to the Windows desktop shell!' },
+    { mod: 10, title: 'Windows clipboard (/dev/clipboard)', desc: 'Cygwin gives you a special virtual file <code>/dev/clipboard</code> so you can pipe terminal output directly into your Windows clipboard!', stage: () => stageTestFiles(), cmds: ['cat notes.txt > /dev/clipboard && cat /dev/clipboard'], hint: 'Run cat notes.txt > /dev/clipboard && cat /dev/clipboard.', success: 'Copied and read straight from your simulated Windows clipboard!' },
+    { mod: 10, title: 'Packages: cygcheck & setup-x86_64.exe', desc: 'Cygwin has no <code>apt</code> by default. Inspect packages with <code>cygcheck -c</code>, search with <code>cygcheck -p</code>, or install quietly via <code>setup-x86_64.exe -q -P</code>.', cmds: ['cygcheck -c', 'cygcheck -p nano', 'setup-x86_64.exe -q -P nano,git,curl,tree,wget'], hint: 'Run all three package commands.', success: 'Packages installed! Running cygcheck -c now lists nano, git, curl, tree, and wget.' },
+    { mod: 10, title: 'Quirk #1: Windows Case-Insensitivity', desc: 'By default on Windows NTFS, <code>a.txt</code> and <code>A.TXT</code> are the <strong>same file</strong>! Watch all three writes collapse into a single <code>a.txt</code> holding <code>Mixed case</code>.<br><br><span style="color:var(--amber);font-size:12px;">Tip: On real Windows 10/11 Admin PowerShell, you can enable per-folder Linux behavior with <code>fsutil.exe file setCaseSensitiveInfo "C:\\path" enable</code>.</span>', stage: () => { ensureDir('/home/student/case_demo'); state.cwd = '/home/student/case_demo'; }, cmds: ['echo "Lower case" > a.txt', 'echo "Upper case" > A.TXT', 'echo "Mixed case" > A.txt', 'ls && cat a.txt'], hint: 'Run the three echo lines, then ls && cat a.txt.', success: 'Only ONE a.txt remained, and it holds "Mixed case"! Mystery solved.' },
+    { mod: 10, title: 'Quirk #2: CRLF (^M$) Bug & dos2unix', desc: 'Files edited in Windows Notepad end lines with <code>CRLF</code> (<code>\\r\\n</code>), which breaks Bash scripts. Inspect with <code>cat -A</code>, watch it fail, then fix it with <code>dos2unix</code>.', stage: () => { ensureDir('/home/student/practice'); state.cwd = '/home/student/practice'; writeFile('/home/student/practice/win_script.sh', '#!/bin/bash\r\necho "Fixed CRLF script!"\r\n', false, '-rwxr-xr-x'); }, cmds: ['cat -A win_script.sh', './win_script.sh', 'dos2unix win_script.sh', './win_script.sh'], hint: 'Inspect with cat -A, try running it, convert with dos2unix, then run it again!', success: 'CRLF ^M stripped and the script ran cleanly!' },
+    { mod: 10, title: 'Customize ~/.bashrc with aliases', desc: 'Adding aliases to <code>~/.bashrc</code> saves you tons of typing every time Cygwin opens. Reload immediately with <code>source ~/.bashrc</code>, then test <code>ll</code>!', cmds: ["echo \"alias ll='ls -lah'\" >> ~/.bashrc", "echo \"alias desktop='cd /cygdrive/c/Users/Student/Desktop'\" >> ~/.bashrc", "echo \"alias explore='cygstart .'\" >> ~/.bashrc", 'source ~/.bashrc', 'll'], hint: 'Append the aliases, run source ~/.bashrc, then type ll.', success: 'Congratulations! Your custom aliases are live and you completed Cygwin Mastery Lab!' }
+  ];
+
+  // Auto-stagers
+  function stageTestFiles() {
+    ensureDir('/home/student/practice');
+    state.cwd = '/home/student/practice';
+    if (!getNode('/home/student/practice/test_1.txt')) writeFile('/home/student/practice/test_1.txt', 'This is a test\n');
+    if (!getNode('/home/student/practice/test_2.txt')) writeFile('/home/student/practice/test_2.txt', 'Second test line\n');
+    if (!getNode('/home/student/practice/test_3.txt')) writeFile('/home/student/practice/test_3.txt', 'Third test line\n');
+    if (!getNode('/home/student/practice/notes.txt')) writeFile('/home/student/practice/notes.txt', 'First line\nSecond line\n');
+  }
+  function stageWildcardFiles() {
+    stageTestFiles();
+    if (!getNode('/home/student/practice/test_.txt')) writeFile('/home/student/practice/test_.txt', 'Zero chars after underscore\n');
+    if (!getNode('/home/student/practice/test_10.txt')) writeFile('/home/student/practice/test_10.txt', 'Two chars (10) after underscore\n');
+    if (!getNode('/home/student/practice/test_notes.md')) writeFile('/home/student/practice/test_notes.md', '# Markdown note starting with test_\n');
+  }
+  function stageManageFiles() {
+    stageWildcardFiles();
+    ensureDir('/home/student/practice/dir4/dir5/dir6');
+    if (!getNode('/home/student/practice/combined.txt')) writeFile('/home/student/practice/combined.txt', 'Combined sample\n');
+  }
+  function stageTextToolFiles() {
+    stageTestFiles();
+    if (!getNode('/home/student/practice/app.log')) writeFile('/home/student/practice/app.log', 'INFO Server started\nWARN Cache miss\nERROR Disk latency spike\nINFO Request OK\nerror Connection reset\nINFO Shutdown complete\n');
+    if (!getNode('/home/student/practice/names.txt')) writeFile('/home/student/practice/names.txt', 'alice\nbob\nalice\ncharlie\nbob\nalice\n');
+    if (!getNode('/home/student/practice/v1.txt')) writeFile('/home/student/practice/v1.txt', 'line 1: old value\nline 2: keep\nline 3: old flag\n');
+    if (!getNode('/home/student/practice/v2.txt')) writeFile('/home/student/practice/v2.txt', 'line 1: new value\nline 2: keep\nline 3: old flag\n');
+    if (!getNode('/home/student/practice/metrics.txt')) writeFile('/home/student/practice/metrics.txt', 'cpu 12% healthy\nmem 68% ok\ndisk 39% ok\n');
+    if (!getNode('/home/student/practice/data.csv')) writeFile('/home/student/practice/data.csv', 'name,role,city\nAlice,Dev,SD\nBob,Ops,LA\n');
+  }
+
+  /* =========================================================
+     6. PERMISSION DECODER WIDGET
+  ========================================================= */
+  const PERM_DATA = {
+    'drwxr-xr-x': { type: 'Folder (d)', o: 'rwx (read, write, enter)', g: 'r-x (read, enter)', oth: 'r-x (read, enter)', note: 'Standard folder: owner has full control; others can view and cd inside.' },
+    'drwxrwxrwt': { type: 'Shared Folder (d)', o: 'rwx (full)', g: 'rwx (full)', oth: 'rwt (full + sticky bit)', note: 'Sticky bit (t): everyone can create files here, but users can only delete their own files (like /tmp).' },
+    '-rw-------': { type: 'Private File (-)', o: 'rw- (read, edit)', g: '--- (no access)', oth: '--- (no access)', note: 'Only the owner can read or edit this file. Used for keys and secrets.' },
+    '-rw-r--r--': { type: 'Standard File (-)', o: 'rw- (read, edit)', g: 'r-- (read only)', oth: 'r-- (read only)', note: 'Typical text file or un-executable script.' },
+    '-rwxr-xr-x': { type: 'Executable File (-)', o: 'rwx (read, edit, run)', g: 'r-x (read, run)', oth: 'r-x (read, run)', note: 'Can be executed directly as a program/script. Cygwin often shows this on Windows files by default.' }
+  };
+
+  function renderPermWidget() {
+    const keys = Object.keys(PERM_DATA);
+    let selected = keys[0];
+    const container = document.getElementById('stepWidget');
+    function draw() {
+      const d = PERM_DATA[selected];
+      container.innerHTML = `
+        <div class="perm-widget">
+          <div class="perm-widget-title">
+            <span>Interactive Permission Decoder</span>
+            <span style="font-family:var(--mono);color:var(--muted);">octal: ${permsToOctal(selected)} · link count: 1</span>
+          </div>
+          <div class="perm-buttons">
+            ${keys.map(k => `<button class="perm-btn ${k === selected ? 'active' : ''}" data-perm="${k}">${k}</button>`).join('')}
+          </div>
+          <div class="perm-breakdown">
+            <div class="perm-slot"><div class="chars">${selected[0]}</div><div class="role">Type</div><div class="meaning">${d.type}</div></div>
+            <div class="perm-slot"><div class="chars">${selected.slice(1,4)}</div><div class="role">Owner</div><div class="meaning">${d.o}</div></div>
+            <div class="perm-slot"><div class="chars">${selected.slice(4,7)}</div><div class="role">Group</div><div class="meaning">${d.g}</div></div>
+            <div class="perm-slot"><div class="chars">${selected.slice(7,10)}</div><div class="role">Others</div><div class="meaning">${d.oth}</div></div>
+          </div>
+          <div class="perm-summary"><strong>Meaning:</strong> ${d.note}</div>
+        </div>
+      `;
+      container.querySelectorAll('.perm-btn').forEach(btn => {
+        btn.onclick = () => { selected = btn.dataset.perm; draw(); };
+      });
+    }
+    draw();
+  }
+
+  /* =========================================================
+     7. UI STATE, PROGRESS & NAVIGATION
+  ========================================================= */
+  let currentStepIdx = 0;
+  let completedSteps = new Set();
+  let subDone = {}; // stepIdx -> Set(cmdIdx)
+  let appMode = 'guided';
+
+  const moduleSelect = document.getElementById('moduleSelect');
+  const stepDots = document.getElementById('stepDots');
+  const termViewport = document.getElementById('termViewport');
+  const termInput = document.getElementById('termInput');
+
+  function initModuleSelect() {
+    moduleSelect.innerHTML = MODULES.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    moduleSelect.onchange = () => {
+      const mId = parseInt(moduleSelect.value, 10);
+      const idx = STEPS.findIndex(s => s.mod === mId);
+      if (idx !== -1) goToStep(idx);
+    };
+  }
+
+  function updateProgressUI() {
+    const pct = Math.round((completedSteps.size / STEPS.length) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `Step ${currentStepIdx + 1} / ${STEPS.length} · ${pct}%`;
+    document.getElementById('footerCount').textContent = `${completedSteps.size}/${STEPS.length} done`;
+  }
+
+  function renderStep() {
+    const s = STEPS[currentStepIdx];
+    moduleSelect.value = s.mod;
+
+    // Step dots for current module
+    stepDots.innerHTML = STEPS.map((st, idx) => {
+      if (st.mod !== s.mod) return '';
+      const cls = ['step-dot'];
+      if (completedSteps.has(idx)) cls.push('done');
+      if (idx === currentStepIdx) cls.push('current');
+      return `<div class="${cls.join(' ')}" data-idx="${idx}" title="Step ${idx + 1}: ${escapeHtml(st.title)}">${idx + 1}</div>`;
+    }).join('');
+    stepDots.querySelectorAll('.step-dot').forEach(dot => {
+      dot.onclick = () => goToStep(parseInt(dot.dataset.idx, 10));
+    });
+
+    document.getElementById('stepKickerText').textContent = `Module ${s.mod} · Step ${currentStepIdx + 1} of ${STEPS.length}`;
+    document.getElementById('stepDoneBadge').style.display = completedSteps.has(currentStepIdx) ? 'inline-block' : 'none';
+    document.getElementById('stepTitle').textContent = s.title;
+    document.getElementById('stepDesc').innerHTML = s.desc;
+
+    const analogyEl = document.getElementById('stepAnalogy');
+    if (s.analogy) { analogyEl.style.display = 'block'; analogyEl.innerHTML = '💡 <strong>Analogy:</strong> ' + s.analogy; }
+    else analogyEl.style.display = 'none';
+
+    const widgetEl = document.getElementById('stepWidget');
+    if (s.widget === 'permDecoder') renderPermWidget();
+    else widgetEl.innerHTML = '';
+
+    // Sub-commands
+    if (!subDone[currentStepIdx]) subDone[currentStepIdx] = new Set();
+    const doneSet = subDone[currentStepIdx];
+    document.getElementById('subProgress').textContent = s.cmds.length > 1 ? `${doneSet.size}/${s.cmds.length} run` : '';
+    document.getElementById('tryCmds').innerHTML = s.cmds.map((c, i) => `
+      <div class="cmd-chip ${doneSet.has(i) ? 'completed' : ''}">
+        <span class="cmd-check">${doneSet.has(i) ? '✓' : '○'}</span>
+        <span class="cmd-text">${escapeHtml(c)}</span>
+        <span class="cmd-chip-actions">
+          <button data-fill="${i}" title="Fill into prompt">↳</button>
+          <button data-run="${i}" class="primary" title="Run this command">▶</button>
+        </span>
+      </div>
+    `).join('');
+
+    document.getElementById('tryCmds').querySelectorAll('button[data-fill]').forEach(b => {
+      b.onclick = () => {
+        termInput.value = s.cmds[parseInt(b.dataset.fill, 10)];
+        termInput.focus();
+      };
+    });
+    document.getElementById('tryCmds').querySelectorAll('button[data-run]').forEach(b => {
+      b.onclick = () => {
+        const cmd = s.cmds[parseInt(b.dataset.run, 10)];
+        runLineInternal(cmd, true);
+        termInput.focus();
+      };
+    });
+
+    const fb = document.getElementById('feedbackBanner');
+    if (completedSteps.has(currentStepIdx)) {
+      fb.className = 'feedback-banner success show';
+      fb.innerHTML = '✓ ' + s.success;
+    } else {
+      fb.className = 'feedback-banner';
+      fb.innerHTML = '';
+    }
+
+    document.getElementById('btnPrevStep').disabled = currentStepIdx === 0;
+    document.getElementById('btnNextStep').textContent = currentStepIdx === STEPS.length - 1 ? 'Finish Lab 🎉' : 'Next Step →';
+    updateProgressUI();
+  }
+
+  function goToStep(idx) {
+    currentStepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
+    const s = STEPS[currentStepIdx];
+    if (s.stage) {
+      s.stage();
+      updatePromptUI();
+      showToast(`Prepared files for Step ${currentStepIdx + 1}`);
+    }
+    renderStep();
+  }
+
+  function checkStepCompletion(ranCmd) {
+    if (appMode !== 'guided') return;
+    const s = STEPS[currentStepIdx];
+    if (!subDone[currentStepIdx]) subDone[currentStepIdx] = new Set();
+    const norm = (str) => str.trim().replace(/\s+/g, ' ').toLowerCase();
+    const r = norm(ranCmd);
+
+    s.cmds.forEach((c, i) => {
+      const nc = norm(c);
+      if (r === nc || (nc.startsWith('rm -i ') && r.startsWith('rm -i ')) || (nc === 'cat > todo.txt' && r === 'cat > todo.txt')) {
+        subDone[currentStepIdx].add(i);
+      }
+    });
+
+    if (subDone[currentStepIdx].size === s.cmds.length) {
+      completedSteps.add(currentStepIdx);
+      const fb = document.getElementById('feedbackBanner');
+      fb.className = 'feedback-banner success show';
+      fb.innerHTML = '✓ ' + s.success;
+      if (completedSteps.size === STEPS.length) {
+        setTimeout(() => document.getElementById('gradModal').classList.add('show'), 450);
+      }
+    }
+    renderStep();
+  }
+
+  document.getElementById('btnPrevStep').onclick = () => goToStep(currentStepIdx - 1);
+  document.getElementById('btnNextStep').onclick = () => {
+    if (currentStepIdx === STEPS.length - 1) document.getElementById('gradModal').classList.add('show');
+    else goToStep(currentStepIdx + 1);
+  };
+  document.getElementById('btnRunAll').onclick = () => {
+    const s = STEPS[currentStepIdx];
+    if (s.stage) s.stage();
+    s.cmds.forEach(c => runLineInternal(c, true));
+    termInput.focus();
+  };
+  document.getElementById('btnFillPrompt').onclick = () => {
+    const s = STEPS[currentStepIdx];
+    const doneSet = subDone[currentStepIdx] || new Set();
+    const nextIdx = s.cmds.findIndex((_, i) => !doneSet.has(i));
+    termInput.value = s.cmds[nextIdx === -1 ? 0 : nextIdx];
+    termInput.focus();
+  };
+  document.getElementById('btnCopyCmd').onclick = () => {
+    const s = STEPS[currentStepIdx];
+    const ta = document.createElement('textarea');
+    ta.value = s.cmds.join('\n');
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Copied command(s) to clipboard');
+  };
+  document.getElementById('btnShowHint').onclick = () => {
+    const s = STEPS[currentStepIdx];
+    const fb = document.getElementById('feedbackBanner');
+    fb.className = 'feedback-banner hint show';
+    fb.innerHTML = '💡 <strong>Hint:</strong> ' + s.hint;
+  };
+
+  /* =========================================================
+     8. TERMINAL INPUT, HISTORY, TAB & SHORTCUTS
+  ========================================================= */
+  let histIdx = -1;
+  let lastTab = 0;
+
+  function submitTermInput() {
+    const val = termInput.value;
+    termInput.value = '';
+    histIdx = -1;
+
+    if (stdinMode) {
+      stdinMode.lines.push(val);
+      printLine(escapeHtml(val));
+      return;
+    }
+    if (promptMode) {
+      const fn = promptMode.onAnswer;
+      printLine(`<span class="t-warn">${escapeHtml(promptMode.msg)}</span>${escapeHtml(val)}`);
+      promptMode = null;
+      fn(val);
+      updatePromptUI();
+      return;
+    }
+    runLineInternal(val, true);
+  }
+
+  function finishStdin() {
+    if (!stdinMode) return;
+    const text = stdinMode.lines.join('\n') + (stdinMode.lines.length ? '\n' : '');
+    writeFile(stdinMode.targetPath, text, stdinMode.append);
+    const savedCmd = stdinMode.rawCmd;
+    printLine(`<span class="t-muted">[Saved ${stdinMode.lines.length} line(s) to ${escapeHtml(stdinMode.targetPath)}]</span>`);
+    stdinMode = null;
+    updatePromptUI();
+    checkStepCompletion(savedCmd);
+  }
+  document.getElementById('stdinDoneBtn').onclick = finishStdin;
+
+  function doAutocomplete() {
+    const val = termInput.value;
+    const parts = val.split(' ');
+    const prefix = parts[parts.length - 1] || '';
+    const cwdRes = getNode(state.cwd);
+    if (!cwdRes || cwdRes.node.type !== 'dir') return;
+    const candidates = Object.keys(cwdRes.node.children).filter(k => k.toLowerCase().startsWith(prefix.toLowerCase()));
+    if (candidates.length === 1) {
+      parts[parts.length - 1] = candidates[0] + (cwdRes.node.children[candidates[0]].type === 'dir' ? '/' : '');
+      termInput.value = parts.join(' ');
+    } else if (candidates.length > 1) {
+      const now = Date.now();
+      if (now - lastTab < 550) printLine(`<span class="t-muted">${candidates.map(escapeHtml).join('  ')}</span>`);
+      lastTab = now;
+    }
+  }
+
+  function toggleReverseSearch(show) {
+    const bar = document.getElementById('rsearchBar');
+    if (show) {
+      bar.classList.add('show');
+      const inp = document.getElementById('rsearchInput');
+      inp.value = '';
+      document.getElementById('rsearchMatch').textContent = '';
+      inp.focus();
+    } else {
+      bar.classList.remove('show');
+      termInput.focus();
+    }
+  }
+  document.getElementById('rsearchInput').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    const match = [...state.history].reverse().find(h => h.toLowerCase().includes(q));
+    document.getElementById('rsearchMatch').textContent = match || '(no match)';
+  });
+  document.getElementById('rsearchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const m = document.getElementById('rsearchMatch').textContent;
+      if (m && m !== '(no match)') termInput.value = m;
+      toggleReverseSearch(false);
+    } else if (e.key === 'Escape') toggleReverseSearch(false);
+  });
+  document.getElementById('rsearchCancel').onclick = () => toggleReverseSearch(false);
+
+  termInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); submitTermInput(); }
+    else if (e.key === 'Tab') { e.preventDefault(); doAutocomplete(); }
+    else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!state.history.length) return;
+      if (histIdx === -1) histIdx = state.history.length - 1;
+      else if (histIdx > 0) histIdx--;
+      termInput.value = state.history[histIdx];
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (histIdx === -1) return;
+      histIdx++;
+      if (histIdx >= state.history.length) { histIdx = -1; termInput.value = ''; }
+      else termInput.value = state.history[histIdx];
+    } else if (e.ctrlKey && e.key.toLowerCase() === 'l') { e.preventDefault(); termViewport.innerHTML = ''; }
+    else if (e.ctrlKey && e.key.toLowerCase() === 'r') { e.preventDefault(); toggleReverseSearch(true); }
+    else if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); termInput.setSelectionRange(0, 0); }
+    else if (e.ctrlKey && e.key.toLowerCase() === 'e') { e.preventDefault(); termInput.setSelectionRange(termInput.value.length, termInput.value.length); }
+    else if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      if (stdinMode) { stdinMode = null; printLine('^C'); updatePromptUI(); }
+      else if (promptMode) { promptMode = null; printLine('^C'); updatePromptUI(); }
+      else { printPromptEcho(termInput.value + '^C'); termInput.value = ''; }
+    } else if (e.ctrlKey && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      if (stdinMode) finishStdin();
+    }
+  });
+
+  // Clickable Shortcut Strip
+  document.querySelectorAll('.shortcut-strip button').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.key;
+      if (k === 'tab') doAutocomplete();
+      else if (k === 'up' && state.history.length) { histIdx = histIdx <= 0 ? state.history.length - 1 : histIdx - 1; termInput.value = state.history[histIdx]; }
+      else if (k === 'down') { histIdx = histIdx >= state.history.length - 1 ? -1 : histIdx + 1; termInput.value = histIdx === -1 ? '' : state.history[histIdx]; }
+      else if (k === 'ctrlr') toggleReverseSearch(true);
+      else if (k === 'ctrll') termViewport.innerHTML = '';
+      else if (k === 'ctrla') termInput.setSelectionRange(0, 0);
+      else if (k === 'ctrle') termInput.setSelectionRange(termInput.value.length, termInput.value.length);
+      else if (k === 'ctrlc') { stdinMode = null; promptMode = null; printLine('^C'); termInput.value = ''; updatePromptUI(); }
+      else if (k === 'ctrld') { if (stdinMode) finishStdin(); }
+      termInput.focus();
+    };
+  });
+
+  termViewport.onclick = () => termInput.focus();
+
+  /* =========================================================
+     9. LIVE FILESYSTEM EXPLORER DRAWER
+  ========================================================= */
+  let drawerPathOverride = null;
+  let previewFile = null;
+  function renderFilesDrawer() {
+    const drawer = document.getElementById('filesDrawer');
+    if (!drawer.classList.contains('show')) return;
+    const targetPath = drawerPathOverride || state.cwd;
+    document.getElementById('drawerPath').textContent = formatPath(targetPath) + (state.caseSensitiveDirs.has(targetPath) ? ' [case-sensitive]' : '');
+    const res = getNode(targetPath);
+    const body = document.getElementById('drawerBody');
+    if (!res || res.node.type !== 'dir') { body.innerHTML = '<div class="t-muted">Not a directory.</div>'; return; }
+    const entries = Object.entries(res.node.children).sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()));
+    let html = entries.map(([name, node]) => {
+      const colorCls = node.type === 'dir' ? 't-dir' : (node.type === 'symlink' ? 't-link' : (node.perms.includes('x') ? 't-exec' : ''));
+      return `<div class="fs-row" data-name="${escapeHtml(name)}">
+        <span class="fs-perms">${node.perms}</span>
+        <span class="fs-links">${node.linkCount}</span>
+        <span class="fs-name ${colorCls}">${escapeHtml(name)}</span>
+      </div>`;
+    }).join('') || '<div class="t-muted" style="padding:8px;">(empty folder)</div>';
+
+    if (previewFile && previewFile.dir === targetPath) {
+      const pr = readFileContent(previewFile.abs);
+      if (pr.ok) {
+        const rendered = escapeHtml(pr.content).replace(/\r\n/g, '<span class="t-crlf">\\r\\n</span>\n');
+        html += `<div class="fs-preview"><div class="fs-preview-head"><span>${escapeHtml(previewFile.name)}</span><span>${pr.content.length}B</span></div>${rendered || '<span class="t-muted">(empty file)</span>'}</div>`;
+      }
+    }
+    body.innerHTML = html;
+    body.querySelectorAll('.fs-row').forEach(row => {
+      row.onclick = () => {
+        const name = row.dataset.name;
+        const abs = (targetPath === '/' ? '' : targetPath) + '/' + name;
+        const n = getNode(abs);
+        if (!n) return;
+        if (n.node.type === 'dir') { drawerPathOverride = abs; previewFile = null; renderFilesDrawer(); }
+        else { previewFile = { dir: targetPath, abs, name }; renderFilesDrawer(); }
+      };
+    });
+  }
+
+  document.getElementById('btnToggleFiles').onclick = () => {
+    const d = document.getElementById('filesDrawer');
+    d.classList.toggle('show');
+    drawerPathOverride = null;
+    renderFilesDrawer();
+  };
+  document.getElementById('btnCloseFiles').onclick = () => document.getElementById('filesDrawer').classList.remove('show');
+  document.querySelectorAll('.drawer-tabs button[data-jump]').forEach(b => {
+    b.onclick = () => { drawerPathOverride = resolvePath(b.dataset.jump); previewFile = null; renderFilesDrawer(); };
+  });
+
+  /* =========================================================
+     10. SEARCHABLE CHEAT SHEET
+  ========================================================= */
+  const CHEAT_CATS = ['All', 'Redirection', 'Wildcards', 'Files', 'Text', 'Permissions', 'Cygwin', 'Shortcuts'];
+  const CHEAT_ITEMS = [
+    ['Redirection', '>', 'Overwrite file (clears existing content first)', 'echo "Hi" > note.txt'],
+    ['Redirection', '>>', 'Append to end of file without erasing', 'echo "Bye" >> note.txt'],
+    ['Redirection', '<', 'Feed a file into command stdin', 'wc -l < note.txt'],
+    ['Redirection', '|', 'Pipe stdout of left command into right', 'ls /etc | wc -l'],
+    ['Redirection', '2>', 'Redirect error messages (stderr) only', 'ls bad 2> err.txt'],
+    ['Redirection', '&>', 'Redirect stdout AND stderr together', 'ls a bad &> all.txt'],
+    ['Wildcards', '*', 'Matches zero or more of any character', 'cat test_*.txt'],
+    ['Wildcards', '?', 'Matches exactly one character', 'cat test_?.txt'],
+    ['Wildcards', '[ ]', 'Matches one character from listed set', 'cat test_[12].txt'],
+    ['Files', 'pwd', 'Print current working directory', 'pwd'],
+    ['Files', 'ls -lah', 'List all files with sizes & permissions', 'ls -lah'],
+    ['Files', 'mkdir -pv', 'Create nested folder chain verbosely', 'mkdir -pv a/b/c'],
+    ['Files', 'touch', 'Create blank file(s)', 'touch notes.txt'],
+    ['Files', 'cp -r', 'Copy folder recursively', 'cp -r dir4 backup'],
+    ['Files', 'mv -i', 'Move or rename (prompt before overwrite)', 'mv a.txt b.txt'],
+    ['Files', 'rm -i', 'Permanent delete with prompt (no Recycle Bin)', 'rm -i old.txt'],
+    ['Files', 'rmdir', 'Remove empty directory only', 'rmdir empty_dir'],
+    ['Files', 'ln -s', 'Create symbolic link shortcut', 'ln -s target link'],
+    ['Text', 'cat -n / -A', 'Print files with line numbers or ^M$ CRLF markers', 'cat -A script.sh'],
+    ['Text', 'less', 'Scrollable file viewer (/ search, q quit)', 'less app.log'],
+    ['Text', 'grep -in', 'Search text (case-insensitive, line numbers)', 'grep -in "err" app.log'],
+    ['Text', 'find', 'Find filenames across nested folders', 'find . -name "*.txt"'],
+    ['Text', 'sort | uniq -c', 'Sort lines and count duplicates', 'sort names.txt | uniq -c'],
+    ['Text', 'sed', 'Stream find & replace', "sed 's/old/new/g' f"],
+    ['Text', 'awk / cut', 'Extract whitespace or delimited columns', "cut -d',' -f1,2 data.csv"],
+    ['Permissions', 'chmod +x', 'Make a script executable (-rwxr-xr-x)', 'chmod +x run.sh'],
+    ['Permissions', 'drwxrwxrwt', 'Shared folder with sticky bit (t)', 'ls -ld /tmp'],
+    ['Permissions', 'tar -czvf / -xzvf', 'Compress / extract .tar.gz archive', 'tar -czvf a.tar.gz dir'],
+    ['Permissions', 'ps -W / kill', 'List Windows processes / stop by PID', 'ps -W | grep chrome'],
+    ['Cygwin', 'cygpath -w', 'Convert Cygwin path to Windows path', 'cygpath -w ~'],
+    ['Cygwin', 'cygstart .', 'Open folder in Windows File Explorer', 'cygstart .'],
+    ['Cygwin', '/dev/clipboard', 'Read/write Windows clipboard directly', 'cat f > /dev/clipboard'],
+    ['Cygwin', 'cygcheck -c / -p', 'List installed / search Cygwin packages', 'cygcheck -p nano'],
+    ['Cygwin', 'dos2unix', 'Convert Windows CRLF (^M$) to Unix LF', 'dos2unix script.sh'],
+    ['Shortcuts', 'Tab', 'Autocomplete command or filename', 'Double-Tab lists all'],
+    ['Shortcuts', 'Ctrl + R', 'Reverse-search command history', 'Type to filter'],
+    ['Shortcuts', 'Ctrl + L', 'Clear terminal screen', 'Same as clear'],
+    ['Shortcuts', 'Ctrl + C', 'Cancel running command / current line', 'Aborts cleanly'],
+    ['Shortcuts', 'Ctrl + D', 'Send EOF (save & exit cat > file)', 'Closes stdin']
+  ];
+  let activeCheatCat = 'All';
+  function renderCheatSheet() {
+    document.getElementById('cheatTabs').innerHTML = CHEAT_CATS.map(c =>
+      `<button class="${c === activeCheatCat ? 'active' : ''}" data-cat="${c}">${c}</button>`
+    ).join('');
+    document.getElementById('cheatTabs').querySelectorAll('button').forEach(b => {
+      b.onclick = () => { activeCheatCat = b.dataset.cat; renderCheatSheet(); };
+    });
+    const q = document.getElementById('cheatSearch').value.toLowerCase();
+    const rows = CHEAT_ITEMS.filter(([cat, cmd, desc, ex]) =>
+      (activeCheatCat === 'All' || cat === activeCheatCat) &&
+      (!q || (cat + cmd + desc + ex).toLowerCase().includes(q))
+    );
+    document.getElementById('cheatTbody').innerHTML = rows.map(([, cmd, desc, ex]) =>
+      `<tr><td><code>${escapeHtml(cmd)}</code></td><td>${escapeHtml(desc)}</td><td><code>${escapeHtml(ex)}</code></td></tr>`
+    ).join('') || '<tr><td colspan="3" class="t-muted">No matching commands.</td></tr>';
+  }
+  document.getElementById('btnCheatSheet').onclick = () => { renderCheatSheet(); document.getElementById('cheatModal').classList.add('show'); };
+  document.getElementById('btnCloseCheat').onclick = () => document.getElementById('cheatModal').classList.remove('show');
+  document.getElementById('cheatSearch').addEventListener('input', renderCheatSheet);
+
+  /* =========================================================
+     11. TOP HEADER MODES, MOBILE & RESET
+  ========================================================= */
+  document.getElementById('modeGuided').onclick = () => {
+    appMode = 'guided';
+    document.getElementById('modeGuided').classList.add('active');
+    document.getElementById('modeSandbox').classList.remove('active');
+    document.getElementById('guidePanel').classList.remove('hidden');
+  };
+  document.getElementById('modeSandbox').onclick = () => {
+    appMode = 'sandbox';
+    document.getElementById('modeSandbox').classList.add('active');
+    document.getElementById('modeGuided').classList.remove('active');
+    document.getElementById('guidePanel').classList.add('hidden');
+    termInput.focus();
+  };
+  document.getElementById('btnGradSandbox').onclick = () => {
+    document.getElementById('gradModal').classList.remove('show');
+    document.getElementById('modeSandbox').click();
+  };
+  document.getElementById('btnGradClose').onclick = () => document.getElementById('gradModal').classList.remove('show');
+
+  document.getElementById('mobGuideBtn').onclick = () => {
+    document.getElementById('workspace').className = 'workspace mob-guide';
+    document.getElementById('mobGuideBtn').classList.add('active');
+    document.getElementById('mobTermBtn').classList.remove('active');
+  };
+  document.getElementById('mobTermBtn').onclick = () => {
+    document.getElementById('workspace').className = 'workspace mob-term';
+    document.getElementById('mobTermBtn').classList.add('active');
+    document.getElementById('mobGuideBtn').classList.remove('active');
+    termInput.focus();
+  };
+
+  function resetLab() {
+    state = createInitialState();
+    completedSteps = new Set();
+    subDone = {};
+    currentStepIdx = 0;
+    stdinMode = null;
+    promptMode = null;
+    termViewport.innerHTML = '';
+    printLine(`<span class="t-exec">Welcome to Cygwin Mastery Lab!</span> <span class="t-muted">(Simulated MinTTY / Bash)</span>`);
+    printLine(`<span class="t-muted">Follow the step-by-step guide on the left, or click "Run Automatically" on any step.</span>`);
+    printLine('');
+    initModuleSelect();
+    updatePromptUI();
+    renderStep();
+    showToast('Lab reset to fresh state');
+  }
+  document.getElementById('btnResetLab').onclick = resetLab;
+
+  // Boot
+  resetLab();
+})();
+</script>
+</body>
+</html>
